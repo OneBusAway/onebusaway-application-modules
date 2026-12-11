@@ -24,7 +24,7 @@ RUN CGO_ENABLED=0 go install github.com/patrickbr/gtfstidy@latest
 
 FROM tomcat:8.5.100-jdk11-temurin-focal AS server
 
-ARG MAVEN_VERSION=12
+ARG MAVEN_VERSION=3.9.12
 
 ARG OBA_VERSION=2.7.3
 ENV OBA_VERSION=$OBA_VERSION
@@ -53,7 +53,7 @@ RUN apt-get update && apt-get install -y \
 
 # Install Maven
 RUN mkdir -p /usr/share/maven /usr/share/maven/ref && \
-    curl -fsSL -o /tmp/apache-maven.tar.gz https://downloads.apache.org/maven/maven-3/${MAVEN_VERSION}/binaries/apache-maven-${MAVEN_VERSION}-bin.tar.gz && \
+    curl -fsSL -o /tmp/apache-maven.tar.gz https://archive.apache.org/dist/maven/maven-3/${MAVEN_VERSION}/binaries/apache-maven-${MAVEN_VERSION}-bin.tar.gz && \
     tar -xzf /tmp/apache-maven.tar.gz -C /usr/share/maven --strip-components=1 && \
     rm -f /tmp/apache-maven.tar.gz && \
     ln -s /usr/share/maven/bin/mvn /usr/bin/mvn
@@ -84,12 +84,10 @@ COPY ./docker_app_server/config/host-manager_context.xml $CATALINA_HOME/webapps/
 COPY ./docker_app_server/config/host-manager_context.xml $CATALINA_HOME/webapps/ROOT/META-INF/context.xml
 
 # MySQL Connector
+ARG MYSQL_CONNECTOR_VERSION=9.4.0
 WORKDIR $CATALINA_HOME/lib
-RUN wget "https://cdn.mysql.com/Downloads/Connector-J/mysql-connector-j-9.4.0.tar.gz" \
-    && tar -zxvf mysql-connector-j-9.4.0.tar.gz \
-    && mv mysql-connector-j-9.4.0/mysql-connector-j-9.4.0.jar . \
-    && rm mysql-connector-j-9.4.0.tar.gz \
-    && rm -rf mysql-connector-j-9.4.0
+RUN curl -fsSL -o mysql-connector-j-${MYSQL_CONNECTOR_VERSION}.jar \
+    https://repo1.maven.org/maven2/com/mysql/mysql-connector-j/${MYSQL_CONNECTOR_VERSION}/mysql-connector-j-${MYSQL_CONNECTOR_VERSION}.jar
 # Put the user in the source code directory when they shell in
 WORKDIR /src
 
