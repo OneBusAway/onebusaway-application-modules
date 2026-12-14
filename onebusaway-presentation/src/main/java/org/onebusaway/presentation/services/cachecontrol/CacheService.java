@@ -39,7 +39,7 @@ public abstract class CacheService<K, V> {
 
   private static final int STATUS_INTERVAL_MINUTES = 1;
   protected static Logger _log = LoggerFactory.getLogger(CacheService.class);
-  protected Cache<K, V> _cache;
+  protected volatile Cache<K, V> _cache;
 
   private ScheduledFuture<CacheService<K, V>.StatusThread> _statusTask = null;
   @Autowired
@@ -169,10 +169,20 @@ public abstract class CacheService<K, V> {
   }
 
   public void logStatus() {
-    _log.debug(getCache().stats().toString() + "; disabled=" + _disabled
-        + "; useMemcached=" + useMemcached
-        + "; Local Size=" + _cache.size()
-        + "; Memcached Size=" + (memcache==null?"[null]":memcache.getStats("sizes")));
+    if (!_log.isDebugEnabled()) {
+      return;
+    }
+
+    // A diagnostics task must not initialize a cache that no request has used.
+    Cache<K, V> cache = _cache;
+    if (cache == null) {
+      return;
+    }
+
+    MemcachedClient client = memcache;
+    _log.debug("{}; disabled={}; useMemcached={}; Local Size={}; Memcached Size={}",
+        cache.stats(), _disabled, useMemcached, cache.size(),
+        client == null || !useMemcached || _disabled ? "[not in use]" : client.getStats("sizes"));
   }
 
   private class StatusThread extends TimerTask {
