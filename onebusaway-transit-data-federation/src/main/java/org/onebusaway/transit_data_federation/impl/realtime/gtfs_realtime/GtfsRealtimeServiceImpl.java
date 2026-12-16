@@ -43,6 +43,7 @@ import org.springframework.stereotype.Component;
 
 import java.util.Date;
 import java.util.List;
+import java.util.concurrent.TimeUnit;
 
 @Component
 class GtfsRealtimeServiceImpl implements GtfsRealtimeService {
@@ -230,9 +231,9 @@ class GtfsRealtimeServiceImpl implements GtfsRealtimeService {
       for (ServiceAlertTimeRange range : serviceAlert.getActiveWindows()) {
         com.google.transit.realtime.GtfsRealtime.TimeRange.Builder timeRange = com.google.transit.realtime.GtfsRealtime.TimeRange.newBuilder();
         if (range.getFromValue() != null)
-          timeRange.setStart(range.getFromValue());
+          timeRange.setStart(TimeUnit.MILLISECONDS.toSeconds(range.getFromValue()));
         if (range.getToValue() != null)
-          timeRange.setEnd(range.getToValue());
+          timeRange.setEnd(TimeUnit.MILLISECONDS.toSeconds(range.getToValue()));
         alert.addActivePeriod(timeRange);
       }
 
