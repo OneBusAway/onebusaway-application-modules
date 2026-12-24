@@ -30,13 +30,15 @@ import org.onebusaway.transit_data_federation.services.realtime.ScheduleDeviatio
 import org.onebusaway.transit_data_federation.services.realtime.VehicleLocationCacheElement;
 import org.onebusaway.transit_data_federation.services.realtime.VehicleLocationCacheElements;
 import org.onebusaway.transit_data_federation.services.transit_graph.BlockConfigurationEntry;
-import org.onebusaway.transit_data_federation.services.transit_graph.BlockStopTimeEntry;
+import org.onebusaway.transit_data_federation.services.transit_graph.BlockTripEntry;
 import org.onebusaway.transit_data_federation.services.transit_graph.StopEntry;
 import org.onebusaway.transit_data_federation.services.transit_graph.StopTimeEntry;
+import org.onebusaway.transit_data_federation.services.transit_graph.TripEntry;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.SortedMap;
@@ -184,6 +186,7 @@ public abstract class AbstractBlockLocationServiceImpl {
         BlockConfigurationEntry blockConfig = blockInstance.getBlock();
 
         int tprIndexCounter = 0;
+        TripEntry predictedTrip = null;
         for (TimepointPredictionRecord tpr : timepointPredictions) {
 
           AgencyAndId stopId = tpr.getTimepointId();
@@ -195,11 +198,17 @@ public abstract class AbstractBlockLocationServiceImpl {
           }
           if (stopId == null || predictedTime == 0)
             continue;
-          for (BlockStopTimeEntry blockStopTime : blockConfig.getStopTimes()) {
-            StopTimeEntry stopTime = blockStopTime.getStopTime();
+          // A prediction can only match stop times of the trip it names, so
+          // look at that trip's stop times, not the whole block's. Consecutive
+          // predictions are usually for the same trip.
+          if (predictedTrip == null || !predictedTrip.getId().equals(tpr.getTripId()))
+            predictedTrip = findTripInBlock(blockConfig, tpr.getTripId());
+          List<StopTimeEntry> tripStopTimes = predictedTrip == null
+                  ? Collections.<StopTimeEntry>emptyList() : predictedTrip.getStopTimes();
+          for (StopTimeEntry stopTime : tripStopTimes) {
             StopEntry stop = stopTime.getStop();
             // StopSequence equals to -1 when there is no stop sequence in the GTFS-rt
-            if (stopId.equals(stop.getId()) && stopTime.getTrip().getId().equals(tpr.getTripId()) &&
+            if (stopId.equals(stop.getId()) &&
                     (tpr.getStopSequence() == -1 || stopTime.getSequence() == tpr.getStopSequence())) {
 
               if (tpr.getStopSequence() == -1 && isFirstOrLastStopInTrip(stopTime) && isLoopRoute(stopTime)) {
@@ -298,6 +307,21 @@ public abstract class AbstractBlockLocationServiceImpl {
     location.setPreviousStop(scheduledLocation.getPreviousStop());
 
     return location;
+  }
+
+  /**
+   * @return the trip with the given id if it is part of the block
+   *         configuration, otherwise null
+   */
+  private static TripEntry findTripInBlock(BlockConfigurationEntry blockConfig, AgencyAndId tripId) {
+    if (tripId == null)
+      return null;
+    for (BlockTripEntry blockTrip : blockConfig.getTrips()) {
+      TripEntry trip = blockTrip.getTrip();
+      if (tripId.equals(trip.getId()))
+        return trip;
+    }
+    return null;
   }
 
   protected ScheduledBlockLocation getScheduledBlockLocationForVehicleLocationCacheRecord(
