@@ -43,7 +43,13 @@ public class ApiKeyPermissionServiceImpl implements ApiKeyPermissionService {
     if (minRequestInterval == null) {
       return Status.UNAUTHORIZED;
     }
-    
+
+    // No limit to enforce. Comparing visit times here would refuse a request
+    // whenever another thread read the clock later but recorded its visit first.
+    if (minRequestInterval <= 0) {
+      return Status.AUTHORIZED;
+    }
+
     long now = SystemTime.currentTimeMillis();
     Long lastVisit = _lastVisitForUser.put(key, now);
 

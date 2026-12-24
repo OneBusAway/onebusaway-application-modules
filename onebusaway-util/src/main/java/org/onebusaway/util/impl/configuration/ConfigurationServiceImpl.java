@@ -285,12 +285,15 @@ public class ConfigurationServiceImpl implements ConfigurationService {
 			if (items == null) return agencyIds;
 			// as in getItem, the first of several items with the same key counts
 			Set<String> seen = new HashSet<String>();
-			for (Map<String, String> item : items) {
-				String component = item.get("component");
-				if (component != null && component.startsWith(AGENCY_COMPONENT)
-						&& configurationItemKey.equals(item.get("key")) && seen.add(component)
-						&& "true".equalsIgnoreCase(item.get("value"))) {
-					agencyIds.add(component.substring(AGENCY_COMPONENT.length()));
+			// the items are parsed JSON, so a value may not be a String whatever
+			// its declared type; one such item must not affect the other agencies
+			for (Map<?, ?> item : items) {
+				Object component = item.get("component");
+				Object value = item.get("value");
+				if (component instanceof String && ((String) component).startsWith(AGENCY_COMPONENT)
+						&& configurationItemKey.equals(item.get("key")) && seen.add((String) component)
+						&& value instanceof String && "true".equalsIgnoreCase((String) value)) {
+					agencyIds.add(((String) component).substring(AGENCY_COMPONENT.length()));
 				}
 			}
 		} catch (Exception any) {

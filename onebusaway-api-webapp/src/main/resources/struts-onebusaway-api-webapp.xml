@@ -57,7 +57,7 @@
             <interceptor name="stack" class="org.onebusaway.presentation.impl.StackInterceptor"/>
             <!-- Validation without the stock interceptor's per-request search
                  for @SkipValidation, which no API action uses. -->
-            <interceptor name="apiValidation" class="com.opensymphony.xwork2.validator.ValidationInterceptor"/>
+            <interceptor name="apiValidation" class="org.onebusaway.api.actions.api.ApiValidationInterceptor"/>
 
             <interceptor name="fileUploadBigger" class="org.apache.struts2.interceptor.FileUploadInterceptor">
                 <param name="maximumSize">10485760</param>

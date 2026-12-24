@@ -34,6 +34,7 @@ import org.junit.Before;
 import org.junit.Test;
 import org.onebusaway.users.services.ApiKeyPermissionService.Status;
 import org.onebusaway.users.services.UserService;
+import org.onebusaway.util.SystemTime;
 
 public class ApiKeyPermissionServiceImplTest {
 
@@ -66,6 +67,24 @@ public class ApiKeyPermissionServiceImplTest {
   public void aKeyWithNoMinimumIntervalIsNeverRateLimited() {
     for (int i = 0; i < 100; i++)
       assertEquals(Status.AUTHORIZED, _service.getPermission("unlimited", "api"));
+  }
+
+  /**
+   * Two requests with the same key can record their visits in the opposite
+   * order to the one they read the clock in. A key with no limit must not be
+   * refused because the visit before it carries a slightly later time.
+   */
+  @Test
+  public void aKeyWithNoMinimumIntervalIsNotLimitedByALaterVisit() {
+    long adjustment = SystemTime.getAdjustment();
+    try {
+      SystemTime.setAdjustment(adjustment + ONE_HOUR);
+      assertEquals(Status.AUTHORIZED, _service.getPermission("unlimited", "api"));
+      SystemTime.setAdjustment(adjustment);
+      assertEquals(Status.AUTHORIZED, _service.getPermission("unlimited", "api"));
+    } finally {
+      SystemTime.setAdjustment(adjustment);
+    }
   }
 
   /**

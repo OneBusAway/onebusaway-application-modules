@@ -76,13 +76,13 @@ public class StrutsRequestOverheadTest {
    * The stock "validation" interceptor looks for @SkipValidation on the action
    * method and every method it overrides, which throws and catches a
    * NoSuchMethodException per superclass on every request. No API action uses
-   * that annotation, so the stack uses the plain validation interceptor.
+   * that annotation, so the stack uses one without the search.
    */
   @Test
   public void validationDoesNotSearchForSkipValidationOnEveryRequest() throws Exception {
     assertEquals("0", xpath("count(//interceptor-ref[@name='validation'])"));
     assertEquals("1", xpath("count(//interceptor-ref[@name='apiValidation'])"));
-    assertEquals("com.opensymphony.xwork2.validator.ValidationInterceptor",
+    assertEquals("org.onebusaway.api.actions.api.ApiValidationInterceptor",
         xpath("//interceptor[@name='apiValidation']/@class"));
   }
 
