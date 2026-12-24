@@ -71,6 +71,13 @@ public class AlertsForAgencyActionTest {
     _action.setTransitDataService(_service);
   }
 
+  /** The feed time is in milliseconds; it used to be scaled by 1000 again. */
+  @Test
+  public void lastModifiedIsTheFeedTime() {
+    _action.setLastModifiedHeader(1798099200000L);
+    Mockito.verify(servletResponse).setDateHeader("Last-Modified", 1798099200000L);
+  }
+
   @Test
   public void test() {
     long now = System.currentTimeMillis();

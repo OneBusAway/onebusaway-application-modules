@@ -19,6 +19,7 @@ import org.onebusaway.util.impl.configuration.ConfigParameter;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * Service interface for getting configuration parameters from a centrally-distributed
@@ -73,6 +74,12 @@ public interface ConfigurationService {
      * {"component": "agency_1", "key": "hideScheduleInfo", "value": "true"}
      */
   public boolean getConfigurationFlagForAgency(String agencyId, String configurationItemKey);
+
+  /**
+   * @return the ids of the agencies for which
+   *         {@link #getConfigurationFlagForAgency} is true
+   */
+  public Set<String> getAgenciesWithFlag(String configurationItemKey);
 
   public Map<String, List<ConfigParameter>> getParametersFromLocalFile();
 }

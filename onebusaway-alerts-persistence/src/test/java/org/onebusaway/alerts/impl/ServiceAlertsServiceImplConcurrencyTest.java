@@ -184,13 +184,8 @@ public class ServiceAlertsServiceImplConcurrencyTest {
     try {
       assertTrue("slow reader never started", reading.await(5, TimeUnit.SECONDS));
 
-      Future<List<ServiceAlertRecord>> other = _executor.submit(() ->
-          _service.getServiceAlertsForStopId(-1, new AgencyAndId("1", "100")));
-      try {
-        assertEquals(1, other.get(1, TimeUnit.SECONDS).size());
-      } catch (TimeoutException e) {
-        fail("a reader waited for another reader");
-      }
+      assertEquals(1, readWithin(() ->
+          _service.getServiceAlertsForStopId(-1, new AgencyAndId("1", "100"))).size());
     } finally {
       finish.countDown();
     }
@@ -202,7 +197,7 @@ public class ServiceAlertsServiceImplConcurrencyTest {
     try {
       return reader.get(1, TimeUnit.SECONDS);
     } catch (TimeoutException e) {
-      throw new AssertionError("reader blocked on database work");
+      throw new AssertionError("reader blocked");
     }
   }
 

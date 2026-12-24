@@ -19,7 +19,6 @@ import java.util.*;
 
 import org.apache.struts2.rest.DefaultHttpHeaders;
 import org.onebusaway.api.actions.api.ApiActionSupport;
-import org.onebusaway.api.impl.AgenciesExcludingScheduled;
 import org.onebusaway.api.model.transit.BeanFactoryV2;
 import org.onebusaway.api.model.transit.EntryWithReferencesBean;
 import org.onebusaway.api.model.transit.StopWithArrivalsAndDeparturesV2Bean;
@@ -105,8 +104,7 @@ public class ArrivalsAndDeparturesForStopAction extends ApiActionSupport {
   }
 
   public DefaultHttpHeaders show() throws ServiceException {
-    HashSet<String> agenciesExcludingScheduled = AgenciesExcludingScheduled.shared().get(_service, _configService);
-    _query.setAgenciesExcludingScheduled(agenciesExcludingScheduled);
+    _query.setAgenciesExcludingScheduled(getAgenciesExcludingScheduled());
 
     if (hasErrors())
       return setValidationErrorsResponse();

@@ -66,11 +66,9 @@ public class ServiceAlertsServiceImpl implements ServiceAlertsService {
 	private final ReentrantLock _writeLock = new ReentrantLock();
 
 	/**
-	 * Guards the in-memory indexes. Held only for in-memory work, never across
-	 * a database call.
+	 * Guards the in-memory indexes. Request threads share the read lock. Held
+	 * only for in-memory work, never across a database call.
 	 */
-	// Guards the alert index. Readers are request threads and share the read
-	// lock, so they wait only while the index is being changed.
 	private final ReadWriteLock _indexLock = new ReentrantReadWriteLock();
 	private final Lock _indexReadLock = _indexLock.readLock();
 	private final Lock _indexWriteLock = _indexLock.writeLock();

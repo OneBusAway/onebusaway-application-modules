@@ -208,8 +208,8 @@ public abstract class AbstractBlockLocationServiceImpl {
           for (StopTimeEntry stopTime : tripStopTimes) {
             StopEntry stop = stopTime.getStop();
             // StopSequence equals to -1 when there is no stop sequence in the GTFS-rt
-            if (stopId.equals(stop.getId()) &&
-                    (tpr.getStopSequence() == -1 || stopTime.getSequence() == tpr.getStopSequence())) {
+            if ((tpr.getStopSequence() == -1 || stopTime.getSequence() == tpr.getStopSequence())
+                    && stopId.equals(stop.getId())) {
 
               if (tpr.getStopSequence() == -1 && isFirstOrLastStopInTrip(stopTime) && isLoopRoute(stopTime)) {
                 // GTFS-rt feed didn't provide stop_sequence, and we have a loop, and we're attempting to apply the update to the first/last stop

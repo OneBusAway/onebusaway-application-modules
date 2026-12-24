@@ -16,11 +16,12 @@
 package org.onebusaway.util.impl.configuration;
 
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentMap;
-import java.util.concurrent.atomic.AtomicBoolean;
 
 import javax.annotation.PostConstruct;
 
@@ -40,7 +41,7 @@ public class ConfigurationServiceImpl implements ConfigurationService {
 	private static Logger _log = LoggerFactory
 			.getLogger(ConfigurationServiceImpl.class);
 
-	private final AtomicBoolean _warnedNoConfiguration = new AtomicBoolean(false);
+	private static final String AGENCY_COMPONENT = "agency_";
 
 	@Autowired
 	private ThreadPoolTaskScheduler _taskScheduler;
@@ -89,7 +90,7 @@ public class ConfigurationServiceImpl implements ConfigurationService {
 			List<JsonObject> configurationItems = _configurationServiceClient
 					.getItemsForRequest("config", "list");
 			if (configurationItems == null) {
-				_log.debug("no config values present!");
+				_log.warn("No configuration values are present!");
 				return;
 			}
 			for (JsonObject configItem : configurationItems) {
@@ -152,15 +153,6 @@ public class ConfigurationServiceImpl implements ConfigurationService {
 				return defaultValue;
 			}
 			return value;
-		}
-
-		if (_configurationKeyToValueMap.size() == 0) {
-			// reached on every lookup, several times per API request
-			if (_warnedNoConfiguration.compareAndSet(false, true))
-				_log.warn("No configuration values are present!");
-		} else {
-			_log.debug("Have " + _configurationKeyToValueMap.size()
-					+ " configuration parameters.");
 		}
 
 		value = _configurationKeyToValueMap.get(configurationItemKey);
@@ -277,12 +269,34 @@ public class ConfigurationServiceImpl implements ConfigurationService {
 	public boolean getConfigurationFlagForAgency(String agencyId, String configurationItemKey) {
 		try {
 			// for agency configuration the component is "agency_" + agency_id
-			String item = _configurationServiceClient.getItem("agency_" + agencyId, configurationItemKey);
+			String item = _configurationServiceClient.getItem(AGENCY_COMPONENT + agencyId, configurationItemKey);
 			return "true".equalsIgnoreCase(item);
 		} catch (Exception any) {
 			_log.error("exception for (" + agencyId + ", " + configurationItemKey + ")", any);
 			return false;
 		}
+	}
+
+	@Override
+	public Set<String> getAgenciesWithFlag(String configurationItemKey) {
+		Set<String> agencyIds = new HashSet<String>();
+		try {
+			List<Map<String, String>> items = _configurationServiceClient.getItems("config", "list");
+			if (items == null) return agencyIds;
+			// as in getItem, the first of several items with the same key counts
+			Set<String> seen = new HashSet<String>();
+			for (Map<String, String> item : items) {
+				String component = item.get("component");
+				if (component != null && component.startsWith(AGENCY_COMPONENT)
+						&& configurationItemKey.equals(item.get("key")) && seen.add(component)
+						&& "true".equalsIgnoreCase(item.get("value"))) {
+					agencyIds.add(component.substring(AGENCY_COMPONENT.length()));
+				}
+			}
+		} catch (Exception any) {
+			_log.error("exception for (" + configurationItemKey + ")", any);
+		}
+		return agencyIds;
 	}
 
 	@Override

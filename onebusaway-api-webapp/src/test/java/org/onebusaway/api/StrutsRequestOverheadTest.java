@@ -20,13 +20,10 @@ import static org.junit.Assert.assertTrue;
 
 import java.io.InputStream;
 import java.lang.reflect.Method;
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
 
 import javax.xml.parsers.DocumentBuilder;
 import javax.xml.parsers.DocumentBuilderFactory;
+import javax.xml.xpath.XPathFactory;
 
 import org.apache.struts2.interceptor.validation.SkipValidation;
 import org.junit.Before;
@@ -35,8 +32,6 @@ import org.springframework.beans.factory.config.BeanDefinition;
 import org.springframework.context.annotation.ClassPathScanningCandidateComponentProvider;
 import org.springframework.core.type.filter.AssignableTypeFilter;
 import org.w3c.dom.Document;
-import org.w3c.dom.Element;
-import org.w3c.dom.NodeList;
 
 /**
  * Settings of the REST stack that every API request pays for.
@@ -63,8 +58,8 @@ public class StrutsRequestOverheadTest {
    * the one lock of the log appender.
    */
   @Test
-  public void requestsAreNotLoggedOneLineEach() {
-    assertEquals("false", constants().get("struts.rest.logger"));
+  public void requestsAreNotLoggedOneLineEach() throws Exception {
+    assertEquals("false", constant("struts.rest.logger"));
   }
 
   /**
@@ -73,8 +68,8 @@ public class StrutsRequestOverheadTest {
    * an expression several times per request.
    */
   @Test
-  public void missingRequestAttributesAreNotEvaluatedAsOgnl() {
-    assertEquals("true", constants().get("struts.disableRequestAttributeValueStackLookup"));
+  public void missingRequestAttributesAreNotEvaluatedAsOgnl() throws Exception {
+    assertEquals("true", constant("struts.disableRequestAttributeValueStackLookup"));
   }
 
   /**
@@ -84,22 +79,11 @@ public class StrutsRequestOverheadTest {
    * that annotation, so the stack uses the plain validation interceptor.
    */
   @Test
-  public void validationDoesNotSearchForSkipValidationOnEveryRequest() {
-    Map<String, String> interceptors = new HashMap<String, String>();
-    NodeList defs = _config.getElementsByTagName("interceptor");
-    for (int i = 0; i < defs.getLength(); i++) {
-      Element def = (Element) defs.item(i);
-      interceptors.put(def.getAttribute("name"), def.getAttribute("class"));
-    }
-    List<String> stack = new ArrayList<String>();
-    NodeList refs = _config.getElementsByTagName("interceptor-ref");
-    for (int i = 0; i < refs.getLength(); i++)
-      stack.add(((Element) refs.item(i)).getAttribute("name"));
-
-    assertTrue("the stack no longer validates: " + stack, stack.contains("apiValidation"));
-    assertTrue("the stock validation interceptor is back: " + stack, !stack.contains("validation"));
+  public void validationDoesNotSearchForSkipValidationOnEveryRequest() throws Exception {
+    assertEquals("0", xpath("count(//interceptor-ref[@name='validation'])"));
+    assertEquals("1", xpath("count(//interceptor-ref[@name='apiValidation'])"));
     assertEquals("com.opensymphony.xwork2.validator.ValidationInterceptor",
-        interceptors.get("apiValidation"));
+        xpath("//interceptor[@name='apiValidation']/@class"));
   }
 
   @Test
@@ -118,13 +102,11 @@ public class StrutsRequestOverheadTest {
     assertTrue("found no action classes to check", scanned > 20);
   }
 
-  private Map<String, String> constants() {
-    Map<String, String> constants = new HashMap<String, String>();
-    NodeList nodes = _config.getElementsByTagName("constant");
-    for (int i = 0; i < nodes.getLength(); i++) {
-      Element constant = (Element) nodes.item(i);
-      constants.put(constant.getAttribute("name"), constant.getAttribute("value"));
-    }
-    return constants;
+  private String constant(String name) throws Exception {
+    return xpath("//constant[@name='" + name + "']/@value");
+  }
+
+  private String xpath(String expression) throws Exception {
+    return XPathFactory.newInstance().newXPath().evaluate(expression, _config);
   }
 }

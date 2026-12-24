@@ -214,12 +214,17 @@ public class ConfigurationServiceClientFileImpl implements
 				}
 			}
 		}
-		return mergeConfig(_config);
+		// only an external configuration API makes this more than the file
+		return hasExternalConfigurationApi() ? mergeConfig(_config) : _config;
+	}
+
+	private boolean hasExternalConfigurationApi() {
+		return externalConfigurationApiUrl != null && externalConfigurationApiUrl.length() > 0;
 	}
 
 	private synchronized boolean shouldReadConfigFile() {
 		long now = now();
-		if (_lastReadAttempt != 0 && now - _lastReadAttempt < MISSING_FILE_RETRY_MILLIS)
+		if (now - _lastReadAttempt < MISSING_FILE_RETRY_MILLIS)
 			return false;
 		_lastReadAttempt = now;
 		return true;
@@ -327,7 +332,7 @@ public class ConfigurationServiceClientFileImpl implements
 	}
 
 	public HashMap<String, Object> getConfigFromApi() {
-		if (externalConfigurationApiUrl == null || externalConfigurationApiUrl.length() == 0)
+		if (!hasExternalConfigurationApi())
 			return null;
 
 		InputStream in = null;

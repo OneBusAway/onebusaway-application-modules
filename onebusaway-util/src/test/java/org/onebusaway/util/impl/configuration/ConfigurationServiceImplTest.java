@@ -76,6 +76,28 @@ public class ConfigurationServiceImplTest {
   }
 
   @Test
+  public void agenciesWithAFlagAreThoseTheFlagIsTrueFor() {
+    assertEquals(Collections.emptySet(), service.getAgenciesWithFlag("hideScheduleInfo"));
+
+    ArrayList settings = new ArrayList();
+    addToSettings(settings, "agency_1", "hideScheduleInfo", "true");
+    addToSettings(settings, "agency_40", "hideScheduleInfo", "false");
+    addToSettings(settings, "agency_95", "somethingElse", "true");
+    addToSettings(settings, "display", "hideScheduleInfo", "true");
+    // a repeated key: the first one counts
+    addToSettings(settings, "agency_97", "hideScheduleInfo", "false");
+    addToSettings(settings, "agency_97", "hideScheduleInfo", "true");
+    map.put("config", settings);
+
+    assertEquals(Collections.singleton("1"), service.getAgenciesWithFlag("hideScheduleInfo"));
+    for (String agencyId : Arrays.asList("1", "40", "95", "97")) {
+      assertEquals("agency " + agencyId,
+          service.getConfigurationFlagForAgency(agencyId, "hideScheduleInfo"),
+          service.getAgenciesWithFlag("hideScheduleInfo").contains(agencyId));
+    }
+  }
+
+  @Test
   public void testMergeConfig(){
     HashMap<String, Object> staticContent = new HashMap<>();
     ArrayList<HashMap> items = new ArrayList<>();

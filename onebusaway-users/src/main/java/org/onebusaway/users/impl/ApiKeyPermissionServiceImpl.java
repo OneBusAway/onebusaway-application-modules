@@ -36,9 +36,6 @@ public class ApiKeyPermissionServiceImpl implements ApiKeyPermissionService {
     _userService = userService;
   }
 
-  public ApiKeyPermissionServiceImpl() {
-  }
-
   @Override
   public Status getPermission(String key, String service) {
 
