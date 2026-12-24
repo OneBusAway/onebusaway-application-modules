@@ -29,7 +29,15 @@ import com.opensymphony.xwork2.conversion.TypeConversionException;
  */
 public class DateTimeConverter extends StrutsTypeConverter {
 
-  private static SimpleDateFormat _format = new SimpleDateFormat("yyyy-MM-dd_HH-mm-ss");
+  private static final String FORMAT = "yyyy-MM-dd_HH-mm-ss";
+
+  /**
+   * SimpleDateFormat is not thread-safe and converters are shared between
+   * request threads, so each conversion gets its own.
+   */
+  private static SimpleDateFormat format() {
+    return new SimpleDateFormat(FORMAT);
+  }
 
   @SuppressWarnings("rawtypes")
   public Object convertFromString(Map context, String[] values, Class toClass) {
@@ -59,7 +67,7 @@ public class DateTimeConverter extends StrutsTypeConverter {
     }
 
     try {
-      Date d = _format.parse(value);
+      Date d = format().parse(value);
       if( toClass == Long.TYPE || toClass == Long.class)
         return d.getTime();
       return d;
@@ -72,7 +80,7 @@ public class DateTimeConverter extends StrutsTypeConverter {
   @SuppressWarnings("rawtypes")
   public String convertToString(Map context, Object o) {
     if (o instanceof Date)
-      return _format.format((Date) o);
+      return format().format((Date) o);
     return "";
   }
 }

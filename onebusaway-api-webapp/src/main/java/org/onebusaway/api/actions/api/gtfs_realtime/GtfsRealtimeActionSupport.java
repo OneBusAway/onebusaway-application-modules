@@ -15,10 +15,11 @@
  */
 package org.onebusaway.api.actions.api.gtfs_realtime;
 
-import java.text.SimpleDateFormat;
+import java.time.Instant;
+import java.time.ZoneOffset;
+import java.time.format.DateTimeFormatter;
 import java.util.Date;
 import java.util.Locale;
-import java.util.TimeZone;
 
 import org.apache.struts2.ServletActionContext;
 import org.apache.struts2.rest.DefaultHttpHeaders;
@@ -66,12 +67,9 @@ public abstract class GtfsRealtimeActionSupport extends ApiActionSupport {
 
   private boolean _removeAgencyIds = true;
 
-  private static final SimpleDateFormat _sdf;
-
-  static {
-    _sdf = new SimpleDateFormat("EEE, dd MMM yyyy HH:mm:ss 'GMT' ", Locale.US);
-    _sdf.setTimeZone(TimeZone.getTimeZone("GMT"));
-  }
+  /** Shared by every request thread, so it has to be a thread-safe formatter. */
+  private static final DateTimeFormatter LAST_MODIFIED_FORMAT = DateTimeFormatter.ofPattern(
+      "EEE, dd MMM yyyy HH:mm:ss 'GMT' ", Locale.US).withZone(ZoneOffset.UTC);
 
   public GtfsRealtimeActionSupport() {
     super(V2);
@@ -137,12 +135,14 @@ public abstract class GtfsRealtimeActionSupport extends ApiActionSupport {
 
   protected void setLastModifiedHeader(long feedTimestamp){
     if(feedTimestamp != 0){
-      long lastModifiedMills = feedTimestamp * 1000L;
-      String lastModifiedHeader = _sdf.format(new Date(lastModifiedMills));
       HttpServletResponse response = ServletActionContext.getResponse();
-      response.setHeader("Last-Modified", lastModifiedHeader);
+      response.setHeader("Last-Modified", formatLastModified(feedTimestamp));
     }
 
+  }
+
+  static String formatLastModified(long feedTimestampSeconds) {
+    return LAST_MODIFIED_FORMAT.format(Instant.ofEpochSecond(feedTimestampSeconds));
   }
 
   protected String normalizeId(String id) {
