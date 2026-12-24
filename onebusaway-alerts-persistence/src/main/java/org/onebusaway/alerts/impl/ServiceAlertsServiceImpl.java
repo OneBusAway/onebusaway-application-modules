@@ -34,7 +34,10 @@ import java.util.concurrent.Executor;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.locks.Lock;
+import java.util.concurrent.locks.ReadWriteLock;
 import java.util.concurrent.locks.ReentrantLock;
+import java.util.concurrent.locks.ReentrantReadWriteLock;
 
 @Component
 public class ServiceAlertsServiceImpl implements ServiceAlertsService {
@@ -66,7 +69,11 @@ public class ServiceAlertsServiceImpl implements ServiceAlertsService {
 	 * Guards the in-memory indexes. Held only for in-memory work, never across
 	 * a database call.
 	 */
-	private final Object _indexLock = new Object();
+	// Guards the alert index. Readers are request threads and share the read
+	// lock, so they wait only while the index is being changed.
+	private final ReadWriteLock _indexLock = new ReentrantReadWriteLock();
+	private final Lock _indexReadLock = _indexLock.readLock();
+	private final Lock _indexWriteLock = _indexLock.writeLock();
 
 	/**
 	 * Checks the database for changes made elsewhere (another instance, the
@@ -214,11 +221,14 @@ public class ServiceAlertsServiceImpl implements ServiceAlertsService {
 		try {
 			if (_persister.needsSync()) this.loadServiceAlerts();
 			for (AgencyAndId serviceAlertId : serviceAlertIds) {
-				synchronized (_indexLock) {
+				_indexWriteLock.lock();
+				try {
 					ServiceAlertRecord existingServiceAlert = _cache.removeServiceAlert(serviceAlertId);
 					if (existingServiceAlert != null) {
 						updateReferences(existingServiceAlert, null);
 					}
+				} finally {
+					_indexWriteLock.unlock();
 				}
 
 				//Now remove from the DataBase.
@@ -244,16 +254,22 @@ public class ServiceAlertsServiceImpl implements ServiceAlertsService {
 	@Override
 	public ServiceAlertRecord getServiceAlertForId(AgencyAndId serviceAlertId) {
 		reloadIfStale();
-		synchronized (_indexLock) {
+		_indexReadLock.lock();
+		try {
 			return _cache.getServiceAlerts().get(serviceAlertId);
+		} finally {
+			_indexReadLock.unlock();
 		}
 	}
 
 	@Override
 	public List<ServiceAlertRecord> getAllServiceAlerts() {
 		reloadIfStale();
-		synchronized (_indexLock) {
+		_indexReadLock.lock();
+		try {
 			return new ArrayList<ServiceAlertRecord>(_cache.getServiceAlerts().values());
+		} finally {
+			_indexReadLock.unlock();
 		}
 	}
 
@@ -413,9 +429,12 @@ public class ServiceAlertsServiceImpl implements ServiceAlertsService {
 
 	private void updateReferences(ServiceAlertRecord serviceAlert) {
 		AgencyAndId id = ServiceAlertLibrary.agencyAndId(serviceAlert.getAgencyId(), serviceAlert.getServiceAlertId());
-		synchronized (_indexLock) {
+		_indexWriteLock.lock();
+		try {
 			ServiceAlertRecord existingServiceAlert = _cache.putServiceAlert(id, serviceAlert);
 			updateReferences(existingServiceAlert, serviceAlert);
+		} finally {
+			_indexWriteLock.unlock();
 		}
 	}
 
@@ -498,10 +517,13 @@ public class ServiceAlertsServiceImpl implements ServiceAlertsService {
 		reloadIfStale();
 		if (serviceAlertIdsByKey == null)
 			return;
-		synchronized (_indexLock) {
+		_indexReadLock.lock();
+		try {
 			Set<AgencyAndId> ids = serviceAlertIdsByKey.get(key);
 			if (ids != null)
 				matches.addAll(ids);
+		} finally {
+			_indexReadLock.unlock();
 		}
 	}
 
@@ -516,12 +538,15 @@ public class ServiceAlertsServiceImpl implements ServiceAlertsService {
 			return Collections.emptyList();
 		List<ServiceAlertRecord> serviceAlerts = new ArrayList<ServiceAlertRecord>(
 				serviceAlertIds.size());
-		synchronized (_indexLock) {
+		_indexReadLock.lock();
+		try {
 			for (AgencyAndId serviceAlertId : serviceAlertIds) {
 				ServiceAlertRecord serviceAlert = _cache.getServiceAlerts().get(serviceAlertId);
 				if (serviceAlert != null && filterByTime(serviceAlert, time))
 					serviceAlerts.add(serviceAlert);
 			}
+		} finally {
+			_indexReadLock.unlock();
 		}
 		return serviceAlerts;
 	}
@@ -644,11 +669,14 @@ public class ServiceAlertsServiceImpl implements ServiceAlertsService {
 			List<ServiceAlertRecord> alerts = _persister.getAlerts();
 			_log.debug("Loaded " + alerts.size() + " service alerts from DB");
 			try {
-				synchronized (_indexLock) {
+				_indexWriteLock.lock();
+				try {
 					_cache.clear(); //we need to clear the cache in case records were deleted
 					for (ServiceAlertRecord serviceAlert : alerts) {
 						updateReferences(serviceAlert);
 					}
+				} finally {
+					_indexWriteLock.unlock();
 				}
 				_log.info("updateReferences complete with "
 						+ _cache.getServiceAlertIdsByAgencyId().size() + " agency alerts, "

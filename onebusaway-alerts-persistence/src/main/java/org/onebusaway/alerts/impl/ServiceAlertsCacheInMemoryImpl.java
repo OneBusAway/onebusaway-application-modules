@@ -28,6 +28,8 @@ import java.util.concurrent.Semaphore;
 @Component
 public class ServiceAlertsCacheInMemoryImpl implements ServiceAlertsCache {
 
+  // Serializes changes to the maps. The getters hand out the (concurrent)
+  // maps themselves and take no lock: request threads call them constantly.
   private final Semaphore _available = new Semaphore(1, true);
   
   private ConcurrentMap<AgencyAndId, ServiceAlertRecord> _serviceAlerts = new ConcurrentHashMap<AgencyAndId, ServiceAlertRecord>();
@@ -74,15 +76,7 @@ public class ServiceAlertsCacheInMemoryImpl implements ServiceAlertsCache {
   
   @Override
   public Map<AgencyAndId, ServiceAlertRecord> getServiceAlerts() {
-    try {
-      _available.acquire();
-      return _serviceAlerts;
-    } catch (InterruptedException e) {
-      // bury
-    } finally {
-      _available.release();
-    }
-    return null;
+    return _serviceAlerts;
   }
   
   @Override
@@ -116,119 +110,47 @@ public class ServiceAlertsCacheInMemoryImpl implements ServiceAlertsCache {
 
   @Override
   public Map<String, Set<AgencyAndId>> getServiceAlertIdsByServiceAlertAgencyId() {
-    try {
-      _available.acquire();
-      return _serviceAlertIdsByServiceAlertAgencyId;
-    } catch (InterruptedException e) {
-      e.printStackTrace();
-    } finally {
-      _available.release();
-    }
-    return null;
+    return _serviceAlertIdsByServiceAlertAgencyId;
   }
 
   @Override
   public Map<String, Set<AgencyAndId>> getServiceAlertIdsByAgencyId() {
-    try {
-      _available.acquire();
-      return _serviceAlertIdsByAgencyId;
-    } catch (InterruptedException e) {
-      // bury
-    } finally {
-      _available.release();
-    }
-    return null;
+    return _serviceAlertIdsByAgencyId;
   }
 
   @Override
   public Map<AgencyAndId, Set<AgencyAndId>> getServiceAlertIdsByStopId() {
-    try {
-      _available.acquire();
-      return _serviceAlertIdsByStopId;
-    } catch (InterruptedException e) {
-      // bury
-    } finally {
-      _available.release();
-    }
-    return null;
+    return _serviceAlertIdsByStopId;
   }
 
   @Override
   public Map<AgencyAndId, Set<AgencyAndId>> getServiceAlertIdsByRouteId() {
-    try {
-      _available.acquire();
-      return _serviceAlertIdsByRouteId;
-    } catch (InterruptedException e) {
-      // bury
-    } finally {
-      _available.release();
-    }
-    return null;
+    return _serviceAlertIdsByRouteId;
   }
 
   @Override
   public Map<RouteAndDirectionRef, Set<AgencyAndId>> getServiceAlertIdsByRouteAndDirectionId() {
-    try {
-      _available.acquire();
-      return _serviceAlertIdsByRouteAndDirectionId;
-    } catch (InterruptedException e) {
-      // bury
-    } finally {
-      _available.release();
-    }
-    return null;
+    return _serviceAlertIdsByRouteAndDirectionId;
   }
 
   @Override
   public Map<RouteAndStopCallRef, Set<AgencyAndId>> getServiceAlertIdsByRouteAndStop() {
-    try {
-      _available.acquire();
-      return _serviceAlertIdsByRouteAndStop;
-    } catch (InterruptedException e) {
-      // bury
-    } finally {
-      _available.release();
-    }
-    return null;
+    return _serviceAlertIdsByRouteAndStop;
   }
 
   @Override
   public Map<RouteDirectionAndStopCallRef, Set<AgencyAndId>> getServiceAlertIdsByRouteDirectionAndStopCall() {
-    try {
-      _available.acquire();
-      return _serviceAlertIdsByRouteDirectionAndStopCall;
-    } catch (InterruptedException e) {
-      // bury
-    } finally {
-      _available.release();
-    }
-    return null;
+    return _serviceAlertIdsByRouteDirectionAndStopCall;
   }
 
   @Override
   public Map<AgencyAndId, Set<AgencyAndId>> getServiceAlertIdsByTripId() {
-    try {
-      _available.acquire();
-      return _serviceAlertIdsByTripId;
-    } catch (InterruptedException e) {
-      // bury
-    } finally {
-      _available.release();
-    }
-    return null;
+    return _serviceAlertIdsByTripId;
   }
 
   @Override
   public Map<TripAndStopCallRef, Set<AgencyAndId>> getServiceAlertIdsByTripAndStopId() {
-    try {
-      _available.acquire();
-      return _serviceAlertIdsByTripAndStopId;
-    } catch (InterruptedException e) {
-      // bury
-    } finally {
-      _available.release();
-    }
-    return null;
+    return _serviceAlertIdsByTripAndStopId;
   }
 
 
