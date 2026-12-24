@@ -73,7 +73,7 @@ public class ConfigurationServiceClientFileImpl implements
 
 	private volatile HashMap<String, Object> _config = null;
 	private long _lastReadAttempt = 0;
-	private volatile boolean _loggedMissingFile = false;
+	private boolean _loggedMissingFile = false;
 
 	// for unit tests
 	public void setConfig(HashMap<String, Object> config) {
@@ -201,19 +201,7 @@ public class ConfigurationServiceClientFileImpl implements
 	}
 
 	private HashMap<String, Object> getConfig() {
-		if (_config == null && shouldReadConfigFile()) {
-			try {
-				_config = readConfigFile();
-			} catch (Exception e) {
-				// Deployments without a config file are common, and this is
-				// reached several times per API request: say so once, then
-				// look again only every MISSING_FILE_RETRY_MILLIS.
-				if (!_loggedMissingFile) {
-					_loggedMissingFile = true;
-					_log.info("Failed to get configuration out of " + this.configFile + ", continuing without it.");
-				}
-			}
-		}
+		if (_config == null) loadConfigFile();
 		// only an external configuration API makes this more than the file
 		return hasExternalConfigurationApi() ? mergeConfig(_config) : _config;
 	}
@@ -222,12 +210,24 @@ public class ConfigurationServiceClientFileImpl implements
 		return externalConfigurationApiUrl != null && externalConfigurationApiUrl.length() > 0;
 	}
 
-	private synchronized boolean shouldReadConfigFile() {
+	// Holds the lock while reading, so a lookup during the first read waits for
+	// the settings instead of going on without them.
+	private synchronized void loadConfigFile() {
 		long now = now();
-		if (now - _lastReadAttempt < MISSING_FILE_RETRY_MILLIS)
-			return false;
+		if (_config != null || now - _lastReadAttempt < MISSING_FILE_RETRY_MILLIS)
+			return;
 		_lastReadAttempt = now;
-		return true;
+		try {
+			_config = readConfigFile();
+		} catch (Exception e) {
+			// Deployments without a config file are common, and this is
+			// reached several times per API request: say so once, then
+			// look again only every MISSING_FILE_RETRY_MILLIS.
+			if (!_loggedMissingFile) {
+				_loggedMissingFile = true;
+				_log.info("Failed to get configuration out of " + this.configFile + ", continuing without it.");
+			}
+		}
 	}
 
 	HashMap<String, Object> readConfigFile() throws IOException {

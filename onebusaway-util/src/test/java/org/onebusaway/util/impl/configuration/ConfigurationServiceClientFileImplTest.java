@@ -17,10 +17,17 @@ package org.onebusaway.util.impl.configuration;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertTrue;
 
 import java.io.File;
 import java.io.IOException;
 import java.util.HashMap;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 
 import org.apache.commons.io.FileUtils;
 import org.junit.Rule;
@@ -95,5 +102,45 @@ public class ConfigurationServiceClientFileImplTest {
     client.now += ConfigurationServiceClientFileImpl.MISSING_FILE_RETRY_MILLIS + 1;
     assertEquals("true", client.getItem("agency_1", "hideScheduleInfo"));
     assertEquals(2, client.reads);
+  }
+
+  /** A lookup during the first read must not answer as if there were no file. */
+  @Test
+  public void aLookupDuringTheFirstReadWaitsForIt() throws Exception {
+    File file = _folder.newFile("slow.json");
+    FileUtils.writeStringToFile(file, CONFIG, "UTF-8");
+    CountDownLatch reading = new CountDownLatch(1);
+    CountDownLatch finishRead = new CountDownLatch(1);
+    CountingClient client = new CountingClient(file.getPath()) {
+      @Override
+      HashMap<String, Object> readConfigFile() throws IOException {
+        reading.countDown();
+        try {
+          finishRead.await(10, TimeUnit.SECONDS);
+        } catch (InterruptedException e) {
+          throw new IOException(e);
+        }
+        return super.readConfigFile();
+      }
+    };
+    ExecutorService executor = Executors.newFixedThreadPool(2);
+    try {
+      Future<String> first = executor.submit(() -> client.getItem("agency_1", "hideScheduleInfo"));
+      assertTrue(reading.await(10, TimeUnit.SECONDS));
+      Future<String> second = executor.submit(() -> client.getItem("agency_1", "hideScheduleInfo"));
+      try {
+        second.get(200, TimeUnit.MILLISECONDS);
+      } catch (TimeoutException expected) {
+        // waiting for the read, as it should
+      }
+      finishRead.countDown();
+
+      assertEquals("true", first.get(10, TimeUnit.SECONDS));
+      assertEquals("true", second.get(10, TimeUnit.SECONDS));
+      assertEquals(1, client.reads);
+    } finally {
+      finishRead.countDown();
+      executor.shutdownNow();
+    }
   }
 }
