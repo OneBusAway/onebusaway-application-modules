@@ -1283,7 +1283,11 @@ public class GtfsRealtimeSource implements MonitoredDataSource {
     }
   }
 
-  private ServiceAlerts.ServiceAlertsCollection readAlertCollectionFromUrl(URL url) throws IOException {
+  /**
+   * @return the alerts at the url, or null if they could not be read: an empty
+   *         collection would mean the feed has withdrawn all its alerts
+   */
+  ServiceAlerts.ServiceAlertsCollection readAlertCollectionFromUrl(URL url) throws IOException {
     if (url == null) return ServiceAlerts.ServiceAlertsCollection.newBuilder().build();
 
     URLConnection urlConnection = url.openConnection();
@@ -1300,7 +1304,7 @@ public class GtfsRealtimeSource implements MonitoredDataSource {
       return ServiceAlerts.ServiceAlertsCollection.parseFrom(in, _registry);
     } catch (IOException ex) {
       _log.error("connection issue with url " + url + ", ex=" + ex);
-      return getDefaultServiceAlertsCollection();
+      return null;
     } finally {
       try {
         if (in != null) in.close();
@@ -1308,11 +1312,6 @@ public class GtfsRealtimeSource implements MonitoredDataSource {
         _log.error("error closing url stream " + url);
       }
     }
-  }
-
-  private ServiceAlerts.ServiceAlertsCollection getDefaultServiceAlertsCollection() {
-    ServiceAlerts.ServiceAlertsCollection.Builder builder = ServiceAlerts.ServiceAlertsCollection.newBuilder();
-    return builder.build();
   }
 
   /**
