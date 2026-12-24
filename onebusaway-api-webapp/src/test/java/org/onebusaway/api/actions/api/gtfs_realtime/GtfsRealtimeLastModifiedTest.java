@@ -29,13 +29,17 @@ import org.junit.Test;
 
 public class GtfsRealtimeLastModifiedTest {
 
+  /**
+   * The actions pass the feed time in milliseconds. It used to be multiplied
+   * by 1000 again, which dated every feed in the year 58948.
+   */
   @Test
-  public void lastModifiedIsAnHttpDateInGmt() {
+  public void lastModifiedIsTheFeedTimeAsAnHttpDateInGmt() {
     // the trailing space has always been part of the value
     assertEquals("Thu, 24 Dec 2026 08:00:00 GMT ",
-        GtfsRealtimeActionSupport.formatLastModified(1798099200L));
+        GtfsRealtimeActionSupport.formatLastModified(1798099200000L));
     assertEquals("Thu, 01 Jan 1970 00:00:01 GMT ",
-        GtfsRealtimeActionSupport.formatLastModified(1L));
+        GtfsRealtimeActionSupport.formatLastModified(1000L));
   }
 
   /**
@@ -48,7 +52,7 @@ public class GtfsRealtimeLastModifiedTest {
     final String[] expected = {
         "Thu, 24 Dec 2026 08:00:00 GMT ", "Sun, 09 Sep 2001 01:46:40 GMT ",
         "Sat, 20 Nov 2286 17:46:39 GMT ", "Thu, 01 Jan 1970 00:00:01 GMT "};
-    final long[] timestamps = {1798099200L, 1000000000L, 9999999999L, 1L};
+    final long[] timestamps = {1798099200000L, 1000000000000L, 9999999999000L, 1000L};
 
     ExecutorService pool = Executors.newFixedThreadPool(threads);
     try {

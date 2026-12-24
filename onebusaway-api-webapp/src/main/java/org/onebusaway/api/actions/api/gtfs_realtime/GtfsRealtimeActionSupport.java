@@ -133,6 +133,9 @@ public abstract class GtfsRealtimeActionSupport extends ApiActionSupport {
   protected abstract void fillFeedMessage(FeedMessage.Builder feed,
       String agencyId, long timestamp, FILTER_TYPE filterType, String filterValue);
 
+  /**
+   * @param feedTimestamp the time of the feed, in milliseconds
+   */
   protected void setLastModifiedHeader(long feedTimestamp){
     if(feedTimestamp != 0){
       HttpServletResponse response = ServletActionContext.getResponse();
@@ -141,8 +144,8 @@ public abstract class GtfsRealtimeActionSupport extends ApiActionSupport {
 
   }
 
-  static String formatLastModified(long feedTimestampSeconds) {
-    return LAST_MODIFIED_FORMAT.format(Instant.ofEpochSecond(feedTimestampSeconds));
+  static String formatLastModified(long feedTimestampMillis) {
+    return LAST_MODIFIED_FORMAT.format(Instant.ofEpochMilli(feedTimestampMillis));
   }
 
   protected String normalizeId(String id) {
