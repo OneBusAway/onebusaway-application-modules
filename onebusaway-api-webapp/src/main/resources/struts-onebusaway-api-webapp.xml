@@ -23,6 +23,15 @@
 
     <constant name="struts.multipart.maxSize" value="10485760" />
 
+    <!-- The REST plugin's request logger writes an INFO line per request; the
+         Tomcat access log already records every request. -->
+    <constant name="struts.rest.logger" value="false" />
+
+    <!-- Do not evaluate unset request attributes as OGNL expressions on the
+         value stack: nothing in the API reads the value stack that way, and
+         the lookup parses each attribute name as an expression. -->
+    <constant name="struts.disableRequestAttributeValueStackLookup" value="true" />
+
     <bean name="myXml" type="org.apache.struts2.rest.handler.ContentTypeHandler" class="org.onebusaway.api.impl.CustomXStreamHandler" />
     <bean name="myJson" type="org.apache.struts2.rest.handler.ContentTypeHandler" class="org.onebusaway.api.impl.CustomJsonLibHandler" />
     <bean name="myCsv" type="org.apache.struts2.rest.handler.ContentTypeHandler" class="org.onebusaway.api.impl.CustomCsvHandler" />
@@ -46,6 +55,9 @@
             <interceptor name="applicationKey" class="org.onebusaway.api.actions.api.ApiKeyInterceptor" />
             <interceptor name="obaException" class="org.onebusaway.api.actions.api.ExceptionInterceptor" />
             <interceptor name="stack" class="org.onebusaway.presentation.impl.StackInterceptor"/>
+            <!-- Validation without the stock interceptor's per-request search
+                 for @SkipValidation, which no API action uses. -->
+            <interceptor name="apiValidation" class="com.opensymphony.xwork2.validator.ValidationInterceptor"/>
 
             <interceptor name="fileUploadBigger" class="org.apache.struts2.interceptor.FileUploadInterceptor">
                 <param name="maximumSize">10485760</param>
@@ -76,7 +88,7 @@
                 </interceptor-ref>
                 <interceptor-ref name="rest" />
                 <interceptor-ref name="conversionError" />
-                <interceptor-ref name="validation">
+                <interceptor-ref name="apiValidation">
                     <!-- <param name="excludeMethods">input,back,cancel,browse,index,show,edit,editNew</param> -->
                 </interceptor-ref>
                 <interceptor-ref name="restWorkflow">
