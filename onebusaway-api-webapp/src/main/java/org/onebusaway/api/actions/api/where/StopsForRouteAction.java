@@ -86,16 +86,16 @@ public class StopsForRouteAction extends ApiActionSupport {
       return setValidationErrorsResponse();
 
     boolean serviceDateFilterOn = Boolean.parseBoolean(_configService.getConfigurationValueAsString("display.serviceDateFiltering", "false"));
-    _log.info("serviceDateFilterOn=" + serviceDateFilterOn);
+    _log.debug("serviceDateFilterOn=" + serviceDateFilterOn);
     if (serviceDateFilterOn && _date == null) {
       _date = new Date(System.currentTimeMillis());
     }
     StopsForRouteBean result;
     if (serviceDateFilterOn || _date != null) {
-      _log.info("using serviceDate " + _date + " with id=" + _id);
+      _log.debug("using serviceDate " + _date + " with id=" + _id);
       result = _service.getStopsForRouteForServiceInterval(_id, _factory.constructForDate(_date));
     } else {
-      _log.info("using all service with id=" + _id);
+      _log.debug("using all service with id=" + _id);
       result = _service.getStopsForRoute(_id);
     }
     if (result == null)

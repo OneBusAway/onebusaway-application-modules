@@ -20,6 +20,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentMap;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 import javax.annotation.PostConstruct;
 
@@ -38,6 +39,8 @@ public class ConfigurationServiceImpl implements ConfigurationService {
 
 	private static Logger _log = LoggerFactory
 			.getLogger(ConfigurationServiceImpl.class);
+
+	private final AtomicBoolean _warnedNoConfiguration = new AtomicBoolean(false);
 
 	@Autowired
 	private ThreadPoolTaskScheduler _taskScheduler;
@@ -152,7 +155,9 @@ public class ConfigurationServiceImpl implements ConfigurationService {
 		}
 
 		if (_configurationKeyToValueMap.size() == 0) {
-			_log.warn("No configuration values are present!");
+			// reached on every lookup, several times per API request
+			if (_warnedNoConfiguration.compareAndSet(false, true))
+				_log.warn("No configuration values are present!");
 		} else {
 			_log.debug("Have " + _configurationKeyToValueMap.size()
 					+ " configuration parameters.");
