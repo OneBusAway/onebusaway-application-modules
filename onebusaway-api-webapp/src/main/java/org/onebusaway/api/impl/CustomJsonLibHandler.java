@@ -32,10 +32,28 @@ import java.io.Writer;
 
 public class CustomJsonLibHandler extends AbstractContentTypeHandler {
 
-        private ObjectMapper mapper = new ObjectMapper();
+        /**
+         * Configured once: an ObjectMapper is safe to share between threads
+         * only while its configuration is left alone, and it caches the
+         * serializers it builds on its serializer provider.
+         */
+        private final ObjectMapper mapper = createMapper();
+
+        private static ObjectMapper createMapper() {
+                ObjectMapper mapper = new ObjectMapper();
+                mapper.setSerializerProvider(new CustomSerializerProvider());
+                mapper.configure(MapperFeature.SORT_PROPERTIES_ALPHABETICALLY, true);
+                mapper.configure(SerializationFeature.ORDER_MAP_ENTRIES_BY_KEYS, true);
+                mapper.configure(SerializationFeature.WRITE_NULL_MAP_VALUES, false);
+                mapper.configure(SerializationFeature.FAIL_ON_EMPTY_BEANS, false);
+                return mapper;
+        }
+
+        ObjectMapper mapper() {
+                return mapper;
+        }
 
         public void toObject(ActionInvocation invocation, Reader in, Object target) throws IOException {
-                this.mapper.configure(SerializationFeature.WRITE_NULL_MAP_VALUES, false);
                 ObjectReader or = this.mapper.readerForUpdating(target);
                 or.readValue(in);
         }
@@ -52,17 +70,11 @@ public class CustomJsonLibHandler extends AbstractContentTypeHandler {
                         // check if serialization already occurred as with SIRI calls
                         ResponseBean bean = (ResponseBean) obj;
                         isText = bean.isString();
-                        if (bean.getData() != null) {
+                        if (isText && bean.getData() != null) {
                                 value = bean.getData().toString();
                         }
                 }
                 if (obj != null && !isText) {
-                        mapper.setSerializerProvider(new CustomSerializerProvider());
-                        mapper.configure(MapperFeature.SORT_PROPERTIES_ALPHABETICALLY, true);
-                        mapper.configure(SerializationFeature.ORDER_MAP_ENTRIES_BY_KEYS, true);
-                        mapper.configure(SerializationFeature.WRITE_NULL_MAP_VALUES, false);
-                        mapper.configure(SerializationFeature.FAIL_ON_EMPTY_BEANS, false);
-
                         value = mapper.writeValueAsString(obj);
                 }
                 if (value != null && callback != null) {
