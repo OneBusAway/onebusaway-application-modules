@@ -21,22 +21,19 @@ import org.onebusaway.util.SystemTime;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
-import java.util.HashMap;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ConcurrentMap;
 
 @Component
 public class ApiKeyPermissionServiceImpl implements ApiKeyPermissionService {
 
-  private HashMap<String, Long> _lastVisitForUser;
+  /** Written by every request thread. */
+  private final ConcurrentMap<String, Long> _lastVisitForUser = new ConcurrentHashMap<String, Long>();
   private UserService _userService;
 
   @Autowired
   public void setUserService(UserService userService) {
     _userService = userService;
-  }
-
-  public ApiKeyPermissionServiceImpl() {
-    _lastVisitForUser = new HashMap<String, Long>();
-
   }
 
   @Override
@@ -46,17 +43,22 @@ public class ApiKeyPermissionServiceImpl implements ApiKeyPermissionService {
     if (minRequestInterval == null) {
       return Status.UNAUTHORIZED;
     }
-    
+
+    // No limit to enforce. Comparing visit times here would refuse a request
+    // whenever another thread read the clock later but recorded its visit first.
+    if (minRequestInterval <= 0) {
+      return Status.AUTHORIZED;
+    }
+
     long now = SystemTime.currentTimeMillis();
-    Long lastVisit = _lastVisitForUser.get(key);
-    
+    Long lastVisit = _lastVisitForUser.put(key, now);
+
     Status ok = Status.RATE_EXCEEDED;
-    
+
     if (lastVisit == null || lastVisit + minRequestInterval <= now) {
       ok = Status.AUTHORIZED;
     }
-    
-    _lastVisitForUser.put(key, now);
+
     return ok;
   }
   

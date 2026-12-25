@@ -22,16 +22,20 @@ import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.atLeastOnce;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import java.io.File;
 import java.net.URL;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
 import org.junit.Before;
+import org.junit.Rule;
 import org.junit.Test;
+import org.junit.rules.TemporaryFolder;
 import org.mockito.ArgumentCaptor;
 import org.onebusaway.alerts.impl.ServiceAlertRecord;
 import org.onebusaway.alerts.service.ServiceAlerts;
@@ -52,6 +56,9 @@ import com.google.transit.realtime.GtfsRealtime.TranslatedString.Translation;
  * saved again.
  */
 public class GtfsRealtimeSourceAlertsTest {
+
+  @Rule
+  public TemporaryFolder _folder = new TemporaryFolder();
 
   private GtfsRealtimeSource _source;
   private ServiceAlertsService _alertsService;
@@ -135,6 +142,37 @@ public class GtfsRealtimeSourceAlertsTest {
     _source.handleAlertCollection(collection("Detour on route 10", 2000L));
 
     assertEquals(2, savedAlertCount());
+  }
+
+  /** One failed poll must not remove every alert the feed has published. */
+  @Test
+  public void aFailedCollectionFetchKeepsTheAlerts() throws Exception {
+    theServiceHoldsAnAlertFromThisFeed();
+    URL unreachable = new File(_folder.getRoot(), "missing.pb").toURI().toURL();
+
+    _source.handleAlertCollection(_source.readAlertCollectionFromUrl(unreachable));
+
+    verify(_alertsService, never()).removeServiceAlerts(any());
+  }
+
+  @Test
+  public void anEmptyCollectionRemovesTheAlerts() throws Exception {
+    theServiceHoldsAnAlertFromThisFeed();
+    // a collection with no alerts serializes to no bytes
+    URL empty = _folder.newFile("empty.pb").toURI().toURL();
+
+    _source.handleAlertCollection(_source.readAlertCollectionFromUrl(empty));
+
+    verify(_alertsService).removeServiceAlerts(
+        Collections.singletonList(new AgencyAndId("1", "C1")));
+  }
+
+  private void theServiceHoldsAnAlertFromThisFeed() {
+    ServiceAlertRecord held = new ServiceAlertRecord();
+    held.setAgencyId("1");
+    held.setServiceAlertId("C1");
+    held.setSource("feed");
+    when(_alertsService.getAllServiceAlerts()).thenReturn(Collections.singletonList(held));
   }
 
   private int savedAlertCount() {

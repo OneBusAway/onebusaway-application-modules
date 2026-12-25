@@ -21,6 +21,10 @@ import org.onebusaway.gtfs.model.AgencyAndId;
 import java.util.Map;
 import java.util.Set;
 
+/**
+ * The alerts and their indexes. Implementations do no locking across calls:
+ * ServiceAlertsServiceImpl holds its index lock around every use.
+ */
 public interface ServiceAlertsCache {
   
   void clear();

@@ -24,6 +24,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -151,12 +152,52 @@ public class ServiceAlertsServiceImplConcurrencyTest {
     assertEquals(1, _service.getServiceAlertsForStopId(-1, new AgencyAndId("1", "100")).size());
   }
 
+  /**
+   * Arrivals, trip details and the alerts feeds all read the alert index on
+   * request threads. A read that is in progress must not hold up the others.
+   */
+  @Test
+  public void readersDoNotWaitForEachOther() throws Exception {
+    final CountDownLatch reading = new CountDownLatch(1);
+    final CountDownLatch finish = new CountDownLatch(1);
+    ServiceAlertRecord slow = new ServiceAlertRecord() {
+      @Override
+      public Set<ServiceAlertTimeRange> getPublicationWindows() {
+        reading.countDown();
+        try {
+          finish.await(10, TimeUnit.SECONDS);
+        } catch (InterruptedException e) {
+          Thread.currentThread().interrupt();
+        }
+        return super.getPublicationWindows();
+      }
+    };
+    slow.setAgencyId("1");
+    slow.setServiceAlertId("SLOW");
+    ServiceAlertsSituationAffectsClause affects = new ServiceAlertsSituationAffectsClause();
+    affects.setStopId("1_200");
+    slow.setAllAffects(new HashSet<>(Collections.singletonList(affects)));
+    _service.createOrUpdateServiceAlerts("1", Collections.singletonList(slow));
+
+    Future<?> slowReader = _executor.submit(() ->
+        _service.getServiceAlertsForStopId(1000L, new AgencyAndId("1", "200")));
+    try {
+      assertTrue("slow reader never started", reading.await(5, TimeUnit.SECONDS));
+
+      assertEquals(1, readWithin(() ->
+          _service.getServiceAlertsForStopId(-1, new AgencyAndId("1", "100"))).size());
+    } finally {
+      finish.countDown();
+    }
+    slowReader.get(5, TimeUnit.SECONDS);
+  }
+
   private <T> T readWithin(java.util.concurrent.Callable<T> read) throws Exception {
     Future<T> reader = _executor.submit(read);
     try {
       return reader.get(1, TimeUnit.SECONDS);
     } catch (TimeoutException e) {
-      throw new AssertionError("reader blocked on database work");
+      throw new AssertionError("reader blocked");
     }
   }
 

@@ -104,15 +104,7 @@ public class ArrivalsAndDeparturesForStopAction extends ApiActionSupport {
   }
 
   public DefaultHttpHeaders show() throws ServiceException {
-    HashSet<String> agenciesExcludingScheduled = new HashSet<String>();
-    List<AgencyWithCoverageBean> allAgencies = _service.getAgenciesWithCoverage();
-    for (AgencyWithCoverageBean agencyBean: allAgencies){
-      String agency = agencyBean.getAgency().getId();
-      if(_configService.getConfigurationFlagForAgency(agency, "hideScheduleInfo")){
-        agenciesExcludingScheduled.add(agency);
-      }
-    }
-    _query.setAgenciesExcludingScheduled(agenciesExcludingScheduled);
+    _query.setAgenciesExcludingScheduled(getAgenciesExcludingScheduled());
 
     if (hasErrors())
       return setValidationErrorsResponse();

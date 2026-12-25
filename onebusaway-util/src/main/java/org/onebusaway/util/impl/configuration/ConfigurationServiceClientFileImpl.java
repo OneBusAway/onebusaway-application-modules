@@ -69,7 +69,11 @@ public class ConfigurationServiceClientFileImpl implements
 		this.readTimeout = readTimeout;
 	}
 
-	private HashMap<String, Object> _config = null;
+	static final long MISSING_FILE_RETRY_MILLIS = 60 * 1000;
+
+	private volatile HashMap<String, Object> _config = null;
+	private long _lastReadAttempt = 0;
+	private boolean _loggedMissingFile = false;
 
 	// for unit tests
 	public void setConfig(HashMap<String, Object> config) {
@@ -196,24 +200,47 @@ public class ConfigurationServiceClientFileImpl implements
 		return null;
 	}
 
-    private HashMap<String, Object> getConfig() {
-		  if (_config != null) {
-			  return mergeConfig(_config);
-		  }
-		  
-		    try {
-		        String config = FileUtils.readFileToString(new File(configFile));
-		        HashMap<String, Object> o = new ObjectMapper(new JsonFactory()).readValue(
-		            config, new TypeReference<HashMap<String, Object>>() {
-		            });
-		        _config = o;
-		      } catch (Exception e) {
-		        _log.info("Failed to get configuration out of " + this.configFile + ", continuing without it.");
-
-		      }
-		      return mergeConfig(_config);
-
+	private HashMap<String, Object> getConfig() {
+		if (_config == null) loadConfigFile();
+		// only an external configuration API makes this more than the file
+		return hasExternalConfigurationApi() ? mergeConfig(_config) : _config;
 	}
+
+	private boolean hasExternalConfigurationApi() {
+		return externalConfigurationApiUrl != null && externalConfigurationApiUrl.length() > 0;
+	}
+
+	// Holds the lock while reading, so a lookup during the first read waits for
+	// the settings instead of going on without them.
+	private synchronized void loadConfigFile() {
+		long now = now();
+		if (_config != null || now - _lastReadAttempt < MISSING_FILE_RETRY_MILLIS)
+			return;
+		_lastReadAttempt = now;
+		try {
+			_config = readConfigFile();
+		} catch (Exception e) {
+			// Deployments without a config file are common, and this is
+			// reached several times per API request: say so once, then
+			// look again only every MISSING_FILE_RETRY_MILLIS.
+			if (!_loggedMissingFile) {
+				_loggedMissingFile = true;
+				_log.info("Failed to get configuration out of " + this.configFile + ", continuing without it.");
+			}
+		}
+	}
+
+	HashMap<String, Object> readConfigFile() throws IOException {
+		String config = FileUtils.readFileToString(new File(configFile));
+		return new ObjectMapper(new JsonFactory()).readValue(config,
+				new TypeReference<HashMap<String, Object>>() {
+				});
+	}
+
+	long now() {
+		return System.currentTimeMillis();
+	}
+
 	// if configured, merge the staticConfig with dynamicConfig.  DynamicConfig
 	// takes priority
 	synchronized HashMap<String, Object> mergeConfig(HashMap<String, Object> staticConfig) {
@@ -305,7 +332,7 @@ public class ConfigurationServiceClientFileImpl implements
 	}
 
 	public HashMap<String, Object> getConfigFromApi() {
-		if (externalConfigurationApiUrl == null || externalConfigurationApiUrl.length() == 0)
+		if (!hasExternalConfigurationApi())
 			return null;
 
 		InputStream in = null;
