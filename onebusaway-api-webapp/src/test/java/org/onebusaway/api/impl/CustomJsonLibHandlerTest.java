@@ -17,9 +17,13 @@ package org.onebusaway.api.impl;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertSame;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 import java.io.StringWriter;
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -28,9 +32,14 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 
+import javax.servlet.http.HttpServletRequest;
+
+import org.apache.struts2.StrutsStatics;
+import org.junit.After;
 import org.junit.Test;
 
 import com.fasterxml.jackson.databind.SerializerProvider;
+import com.opensymphony.xwork2.ActionContext;
 
 public class CustomJsonLibHandlerTest {
 
@@ -38,6 +47,11 @@ public class CustomJsonLibHandlerTest {
       + "\"label\":\"x\",\"name\":\"\",\"size\":0,\"tags\":{\"a\":\"1\"}}";
 
   private final CustomJsonLibHandler _handler = new CustomJsonLibHandler();
+
+  @After
+  public void clearRequest() {
+    ActionContext.setContext(null);
+  }
 
   @Test
   public void nullsAndOrderingFollowTheApiConventions() throws Exception {
@@ -49,6 +63,36 @@ public class CustomJsonLibHandlerTest {
     StringWriter out = new StringWriter();
     _handler.fromObject(null, new Sample(), "success", out, "cb");
     assertEquals("cb(" + EXPECTED + ")", out.toString());
+  }
+
+  /** The names that common JSONP clients generate, and the forms they allow. */
+  @Test
+  public void functionNamesAreAcceptedAsCallbacks() throws Exception {
+    String[] names = {"cb", "_cb", "$cb", "jQuery35104592_1766600000000",
+        "angular.callbacks._0", "ng_jsonp_callback_0", "Ext.data.JsonP.callback1",
+        "window.handlers[12]", "a.b[0].c"};
+    for (String name : names) {
+      assertEquals(name, name + "(" + EXPECTED + ")", respondToCallback(name));
+      assertEquals(name, "application/javascript", _handler.getContentType());
+    }
+  }
+
+  /** The callback is written into a script, so nothing but a name may pass. */
+  @Test
+  public void anythingElseIsIgnoredAndTheResponseIsPlainJson() throws Exception {
+    String[] values = {"", " ", "alert(1)//", "alert(1);cb", "cb;", "cb cb", "cb\n", "a=b",
+        "<script>", "a..b", ".a", "a.", "1a", "a[b]", "a['b']", "a[0", "a\u2028", "caf\u00e9",
+        "a/**/", "`a`", String.join(".", Collections.nCopies(20000, "a"))};
+    for (String value : values) {
+      assertEquals(value, EXPECTED, respondToCallback(value));
+      assertEquals(value, "application/json", _handler.getContentType());
+    }
+  }
+
+  @Test
+  public void withoutACallbackTheResponseIsPlainJson() throws Exception {
+    assertEquals(EXPECTED, respondToCallback(null));
+    assertEquals("application/json", _handler.getContentType());
   }
 
   /**
@@ -83,6 +127,18 @@ public class CustomJsonLibHandlerTest {
     } finally {
       pool.shutdownNow();
     }
+  }
+
+  /** The body of a response to a request with this callback parameter. */
+  private String respondToCallback(String callback) throws Exception {
+    HttpServletRequest request = mock(HttpServletRequest.class);
+    when(request.getParameter("callback")).thenReturn(callback);
+    Map<String, Object> context = new HashMap<String, Object>();
+    context.put(StrutsStatics.HTTP_REQUEST, request);
+    ActionContext.setContext(new ActionContext(context));
+    StringWriter out = new StringWriter();
+    _handler.fromObject(null, new Sample(), "success", out);
+    return out.toString();
   }
 
   private String serialize() throws Exception {

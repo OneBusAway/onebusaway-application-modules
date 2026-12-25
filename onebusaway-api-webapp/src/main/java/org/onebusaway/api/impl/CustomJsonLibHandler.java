@@ -28,9 +28,20 @@ import javax.servlet.http.HttpServletRequest;
 import java.io.IOException;
 import java.io.Reader;
 import java.io.Writer;
+import java.util.regex.Pattern;
 
 
 public class CustomJsonLibHandler extends AbstractContentTypeHandler {
+
+        /**
+         * A function name as JSONP clients generate them: identifiers joined
+         * by dots, with array indexes, such as angular.callbacks._0 or a[1].
+         */
+        private static final Pattern CALLBACK = Pattern.compile(
+                        "[A-Za-z_$][\\w$]*(?:\\.[A-Za-z_$][\\w$]*|\\[\\d+\\])*");
+
+        /** Matching a long name could overflow the stack. */
+        private static final int MAX_CALLBACK_LENGTH = 200;
 
         /**
          * Configured once: an ObjectMapper is safe to share between threads
@@ -87,13 +98,23 @@ public class CustomJsonLibHandler extends AbstractContentTypeHandler {
                 return null;
         }
 
+        /**
+         * The JSONP callback asked for, or null for plain JSON. The callback is
+         * written into the response as script, so anything but a function name
+         * is ignored.
+         */
         public String getCallback(){
                 String callback = null;
                 HttpServletRequest req = ServletActionContext.getRequest();
                 if (req != null) {
                         callback = req.getParameter("callback");
                 }
-                return callback;
+                return isFunctionName(callback) ? callback : null;
+        }
+
+        private static boolean isFunctionName(String callback) {
+                return callback != null && callback.length() <= MAX_CALLBACK_LENGTH
+                                && CALLBACK.matcher(callback).matches();
         }
 
         public String getContentType() {
