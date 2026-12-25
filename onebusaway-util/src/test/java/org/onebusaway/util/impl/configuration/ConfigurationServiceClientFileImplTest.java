@@ -18,6 +18,7 @@ package org.onebusaway.util.impl.configuration;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
+import static org.junit.Assert.fail;
 
 import java.io.File;
 import java.io.IOException;
@@ -110,6 +111,7 @@ public class ConfigurationServiceClientFileImplTest {
     File file = _folder.newFile("slow.json");
     FileUtils.writeStringToFile(file, CONFIG, "UTF-8");
     CountDownLatch reading = new CountDownLatch(1);
+    CountDownLatch secondStarted = new CountDownLatch(1);
     CountDownLatch finishRead = new CountDownLatch(1);
     CountingClient client = new CountingClient(file.getPath()) {
       @Override
@@ -127,9 +129,14 @@ public class ConfigurationServiceClientFileImplTest {
     try {
       Future<String> first = executor.submit(() -> client.getItem("agency_1", "hideScheduleInfo"));
       assertTrue(reading.await(10, TimeUnit.SECONDS));
-      Future<String> second = executor.submit(() -> client.getItem("agency_1", "hideScheduleInfo"));
+      Future<String> second = executor.submit(() -> {
+        secondStarted.countDown();
+        return client.getItem("agency_1", "hideScheduleInfo");
+      });
+      assertTrue(secondStarted.await(10, TimeUnit.SECONDS));
       try {
         second.get(200, TimeUnit.MILLISECONDS);
+        fail("answered before the file was read");
       } catch (TimeoutException expected) {
         // waiting for the read, as it should
       }
