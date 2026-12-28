@@ -18,6 +18,7 @@ package org.onebusaway.transit_data_federation.bundle.tasks;
 
 import java.io.IOException;
 
+import org.apache.lucene.analysis.Analyzer;
 import org.apache.lucene.analysis.miscellaneous.LimitTokenCountAnalyzer;
 import org.apache.lucene.analysis.standard.StandardAnalyzer;
 import org.apache.lucene.document.Document;
@@ -99,7 +100,7 @@ public class GenerateStopSearchIndexTask implements Runnable {
 
     for (StopEntry stopEntry : _transitGraphDao.getAllStops()) {
       StopNarrative narrative = _narrativeService.getStopForId(stopEntry.getId());
-      Document document = getStopAsDocument(stopEntry, narrative);
+      Document document = getStopAsDocument(stopEntry, narrative, limitTokenCountAnalyzer);
       writer.addDocument(document);
     }
     writer.close();
@@ -107,7 +108,7 @@ public class GenerateStopSearchIndexTask implements Runnable {
   }
 
   private Document getStopAsDocument(StopEntry stopEntry,
-      StopNarrative narrative) {
+      StopNarrative narrative, Analyzer analyzer) {
 
     Document document = new Document();
 
@@ -118,10 +119,12 @@ public class GenerateStopSearchIndexTask implements Runnable {
     document.add(new TextField(StopSearchIndexConstants.FIELD_STOP_ID, id.getId(),
         Field.Store.YES));
 
-    // Code
+    // Match the query analyzer's case normalization without splitting a code
+    // such as AD1-East into separate searchable terms.
     if (narrative.getCode() != null && narrative.getCode().length() > 0)
       document.add(new StringField(StopSearchIndexConstants.FIELD_STOP_CODE,
-              narrative.getCode(), Field.Store.NO));
+          analyzer.normalize(StopSearchIndexConstants.FIELD_STOP_CODE,
+              narrative.getCode()), Field.Store.NO));
     else
       document.add(new TextField(StopSearchIndexConstants.FIELD_STOP_CODE,
           stopEntry.getId().getId(), Field.Store.NO));

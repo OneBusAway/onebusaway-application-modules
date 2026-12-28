@@ -79,6 +79,40 @@ public class GenerateStopSearchIndexTaskTest {
   }
 
   @Test
+  public void testAlphanumericStopCodesMatchIgnoringCase() throws Exception {
+    StopEntry stop = stopWithCode("ROME8260", "AD1");
+    StopEntry other = stopWithCode("ROME8261", "AD1-East");
+    StopEntry mixed = stopWithCode("ROME8262", "MiX2");
+    Mockito.when(_transitGraphDao.getAllStops()).thenReturn(
+        Arrays.asList(stop, other, mixed));
+
+    _task.run();
+    StopSearchServiceImpl searchService = new StopSearchServiceImpl();
+    searchService.setBundle(_bundle);
+    searchService.initialize();
+
+    // The code is one term: searching for AD1 must not also match AD1-East.
+    for (String query : Arrays.asList("AD1", "ad1", "Ad1")) {
+      SearchResult<AgencyAndId> ids = searchService.searchForStopsByCode(query,
+          10, MIN_SCORE);
+      assertEquals(query, 1, ids.size());
+      assertEquals(stop.getId(), ids.getResult(0));
+    }
+    assertEquals(Arrays.asList(mixed.getId()),
+        searchService.searchForStopsByCode("MIX2", 10, MIN_SCORE).getResults());
+    assertEquals(0, searchService.searchForStopsByCode("East", 10, 0).size());
+  }
+
+  private StopEntry stopWithCode(String id, String code) {
+    StopEntry stop = stop(id, 0, 0);
+    StopNarrative.Builder narrative = StopNarrative.builder();
+    narrative.setCode(code);
+    Mockito.when(_narrativeService.getStopForId(stop.getId())).thenReturn(
+        narrative.create());
+    return stop;
+  }
+
+  @Test
   public void testGenerateStopSearchIndex() throws CorruptIndexException,
       IOException, ParseException {
 
