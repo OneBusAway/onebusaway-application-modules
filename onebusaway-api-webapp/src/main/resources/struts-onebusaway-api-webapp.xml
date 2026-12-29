@@ -32,6 +32,11 @@
          the lookup parses each attribute name as an expression. -->
     <constant name="struts.disableRequestAttributeValueStackLookup" value="true" />
 
+    <!-- The REST plugin sends strong ETags, which keep Tomcat from
+         compressing the response; this sends weak ones instead. -->
+    <bean name="weakETag" type="com.opensymphony.xwork2.ActionProxyFactory" class="org.onebusaway.api.impl.WeakETagActionProxyFactory" />
+    <constant name="struts.actionProxyFactory" value="weakETag" />
+
     <bean name="myXml" type="org.apache.struts2.rest.handler.ContentTypeHandler" class="org.onebusaway.api.impl.CustomXStreamHandler" />
     <bean name="myJson" type="org.apache.struts2.rest.handler.ContentTypeHandler" class="org.onebusaway.api.impl.CustomJsonLibHandler" />
     <bean name="myCsv" type="org.apache.struts2.rest.handler.ContentTypeHandler" class="org.onebusaway.api.impl.CustomCsvHandler" />
