@@ -28,6 +28,7 @@ import javax.xml.xpath.XPathFactory;
 import org.apache.struts2.interceptor.validation.SkipValidation;
 import org.junit.Before;
 import org.junit.Test;
+import org.onebusaway.api.impl.WeakETagActionProxyFactory;
 import org.springframework.beans.factory.config.BeanDefinition;
 import org.springframework.context.annotation.ClassPathScanningCandidateComponentProvider;
 import org.springframework.core.type.filter.AssignableTypeFilter;
@@ -70,6 +71,14 @@ public class StrutsRequestOverheadTest {
   @Test
   public void missingRequestAttributesAreNotEvaluatedAsOgnl() throws Exception {
     assertEquals("true", constant("struts.disableRequestAttributeValueStackLookup"));
+  }
+
+  /** Tomcat does not compress a response that has a strong ETag. */
+  @Test
+  public void responsesHaveWeakETags() throws Exception {
+    assertEquals("weakETag", constant("struts.actionProxyFactory"));
+    assertEquals(WeakETagActionProxyFactory.class.getName(), xpath(
+        "//bean[@type='com.opensymphony.xwork2.ActionProxyFactory'][@name='weakETag']/@class"));
   }
 
   /**
