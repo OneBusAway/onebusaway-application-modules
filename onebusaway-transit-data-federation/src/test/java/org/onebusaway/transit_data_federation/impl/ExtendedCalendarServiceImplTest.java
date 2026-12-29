@@ -202,6 +202,21 @@ public class ExtendedCalendarServiceImplTest {
   }
 
   @Test
+  public void testGetServiceDatesWithinRange05() {
+
+    ServiceIdActivation serviceIds = serviceIds(lsids("sA", "sB"), lsids());
+
+    Date from = UnitTestingSupport.date("2010-09-10 09:30");
+    Date to = UnitTestingSupport.date("2010-09-12 10:30");
+
+    Collection<Date> dates = _service.getServiceDatesWithinRange(serviceIds,
+        interval, from, to);
+
+    assertEquals(1, dates.size());
+    assertTrue(dates.contains(new ServiceDate(2010, 9, 11).getAsDate(timeZone())));
+  }
+
+  @Test
   public void testGetServiceDatesForServiceIds04() {
 
     ServiceIdActivation serviceIds = serviceIds(lsids("sA", "sC"), lsids());
