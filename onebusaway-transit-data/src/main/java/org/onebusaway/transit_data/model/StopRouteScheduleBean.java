@@ -18,6 +18,8 @@ package org.onebusaway.transit_data.model;
 import java.util.ArrayList;
 import java.util.List;
 
+import org.onebusaway.transit_data.model.trips.TripBean;
+
 public class StopRouteScheduleBean extends ApplicationBean {
 
   private static final long serialVersionUID = 1L;
@@ -25,6 +27,8 @@ public class StopRouteScheduleBean extends ApplicationBean {
   private RouteBean route;
 
   private List<StopRouteDirectionScheduleBean> directions = new ArrayList<StopRouteDirectionScheduleBean>();
+
+  private List<TripBean> trips = new ArrayList<TripBean>();
 
   public RouteBean getRoute() {
     return route;
@@ -40,5 +44,13 @@ public class StopRouteScheduleBean extends ApplicationBean {
 
   public void setDirections(List<StopRouteDirectionScheduleBean> directions) {
     this.directions = directions;
+  }
+
+  public List<TripBean> getTrips() {
+    return trips;
+  }
+
+  public void setTrips(List<TripBean> trips) {
+    this.trips = trips;
   }
 }

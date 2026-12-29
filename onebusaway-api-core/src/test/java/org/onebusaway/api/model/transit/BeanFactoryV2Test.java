@@ -15,13 +15,20 @@
  */
 package org.onebusaway.api.model.transit;
 
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 
 import java.util.Collections;
+import java.util.Date;
 
 import org.junit.Test;
+import org.onebusaway.transit_data.model.AgencyBean;
 import org.onebusaway.transit_data.model.RouteBean;
 import org.onebusaway.transit_data.model.StopBean;
+import org.onebusaway.transit_data.model.StopRouteScheduleBean;
+import org.onebusaway.transit_data.model.StopScheduleBean;
+import org.onebusaway.transit_data.model.trips.TripBean;
 
 public class BeanFactoryV2Test {
 
@@ -43,5 +50,50 @@ public class BeanFactoryV2Test {
     StopV2Bean bean = factory.getStop(stop);
 
     assertTrue(bean.getRouteIds().isEmpty());
+  }
+
+  @Test
+  public void getStopScheduleAddsTripReferences() {
+    BeanFactoryV2 factory = new BeanFactoryV2(true);
+
+    AgencyBean agency = new AgencyBean();
+    agency.setId("1");
+    agency.setName("Metro");
+
+    RouteBean.Builder routeBuilder = RouteBean.builder();
+    routeBuilder.setId("1_route");
+    routeBuilder.setAgency(agency);
+    routeBuilder.setShortName("10");
+    RouteBean route = routeBuilder.create();
+
+    TripBean trip = new TripBean();
+    trip.setId("1_trip");
+    trip.setRoute(route);
+    trip.setDirectionId("0");
+    trip.setServiceId("1_weekday");
+    trip.setTripHeadsign("Downtown");
+    trip.setRouteShortName("10");
+
+    StopRouteScheduleBean routeSchedule = new StopRouteScheduleBean();
+    routeSchedule.setRoute(route);
+    routeSchedule.getTrips().add(trip);
+
+    StopBean stop = new StopBean();
+    stop.setId("1_stop");
+    stop.setRoutes(Collections.emptyList());
+
+    StopScheduleBean schedule = new StopScheduleBean();
+    schedule.setDate(new Date(0));
+    schedule.setStop(stop);
+    schedule.setRoutes(Collections.singletonList(routeSchedule));
+
+    EntryWithReferencesBean<StopScheduleV2Bean> response = factory.getResponse(schedule);
+
+    assertNotNull(response.getReferences().getTrips());
+    assertEquals(1, response.getReferences().getTrips().size());
+    TripV2Bean tripReference = response.getReferences().getTrips().get(0);
+    assertEquals("1_trip", tripReference.getId());
+    assertEquals("1_route", tripReference.getRouteId());
+    assertEquals("Downtown", tripReference.getTripHeadsign());
   }
 }
