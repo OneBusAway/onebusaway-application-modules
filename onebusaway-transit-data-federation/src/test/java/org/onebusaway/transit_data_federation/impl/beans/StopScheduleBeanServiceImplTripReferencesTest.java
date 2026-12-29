@@ -59,7 +59,7 @@ import org.onebusaway.transit_data_federation.services.transit_graph.FrequencyEn
 import org.onebusaway.transit_data_federation.services.transit_graph.ServiceIdActivation;
 import org.onebusaway.transit_data_federation.services.transit_graph.TransitGraphDao;
 
-public class StopScheduleBeanServiceImplTest {
+public class StopScheduleBeanServiceImplTripReferencesTest {
 
   private static final ServiceDate SERVICE_DATE = new ServiceDate(2026, 11, 2);
 
