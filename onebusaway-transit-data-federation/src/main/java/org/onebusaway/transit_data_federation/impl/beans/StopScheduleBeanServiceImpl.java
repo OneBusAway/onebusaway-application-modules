@@ -179,7 +179,7 @@ class StopScheduleBeanServiceImpl implements StopScheduleBeanService {
     return new StopCalendarDaysBean(timeZone.getID(), beans);
   }
 
-  @Cacheable
+  @Cacheable(name = "org.onebusaway.transit_data_federation.impl.beans.StopScheduleBeanServiceImpl.getScheduledArrivalsForStopAndDate.v2")
   public List<StopRouteScheduleBean> getScheduledArrivalsForStopAndDate(
       AgencyAndId stopId, ServiceDate date) {
 

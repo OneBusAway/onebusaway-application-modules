@@ -28,6 +28,8 @@ public interface MockService {
   public String evalauteBeanWithParameterAnnotation(MockBean bean,
       boolean forceRefresh);
 
+  public String evalauteNamedCache(String value);
+
   public String evalauteBeanWithoutParameterAnnotation(MockBean bean,
       boolean forceRefresh);
 }

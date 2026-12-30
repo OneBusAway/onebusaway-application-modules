@@ -96,4 +96,41 @@ public class BeanFactoryV2Test {
     assertEquals("1_route", tripReference.getRouteId());
     assertEquals("Downtown", tripReference.getTripHeadsign());
   }
+
+  @Test
+  public void getStopScheduleHandlesMissingTripsFromCachedEntry() {
+    BeanFactoryV2 factory = new BeanFactoryV2(true);
+
+    AgencyBean agency = new AgencyBean();
+    agency.setId("1");
+    agency.setName("Metro");
+
+    RouteBean.Builder routeBuilder = RouteBean.builder();
+    routeBuilder.setId("1_route");
+    routeBuilder.setAgency(agency);
+    routeBuilder.setShortName("10");
+    RouteBean route = routeBuilder.create();
+
+    StopRouteScheduleBean routeSchedule = new StopRouteScheduleBean();
+    routeSchedule.setRoute(route);
+    routeSchedule.setTrips(null);
+
+    StopBean stop = new StopBean();
+    stop.setId("1_stop");
+    stop.setRoutes(Collections.emptyList());
+
+    StopScheduleBean schedule = new StopScheduleBean();
+    schedule.setDate(new Date(0));
+    schedule.setStop(stop);
+    schedule.setRoutes(Collections.singletonList(routeSchedule));
+
+    EntryWithReferencesBean<StopScheduleV2Bean> response = factory.getResponse(schedule);
+    assertNotNull(response);
+    assertEquals(1, response.getEntry().getStopRouteSchedules().size());
+    assertTrue(response.getReferences().getTrips() == null
+        || response.getReferences().getTrips().isEmpty());
+
+    BeanFactoryV2 withoutReferences = new BeanFactoryV2(false);
+    assertNotNull(withoutReferences.getResponse(schedule));
+  }
 }

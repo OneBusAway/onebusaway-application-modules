@@ -1107,8 +1107,10 @@ public class BeanFactoryV2 {
     bean.setRouteId(stopRouteSchedule.getRoute().getId());
     addToReferences(stopRouteSchedule.getRoute());
 
-    for (TripBean trip : stopRouteSchedule.getTrips())
-      addToReferences(trip);
+    if (stopRouteSchedule.getTrips() != null) {
+      for (TripBean trip : stopRouteSchedule.getTrips())
+        addToReferences(trip);
+    }
 
     List<StopRouteDirectionScheduleV2Bean> directions = bean.getStopRouteDirectionSchedules();
     for (StopRouteDirectionScheduleBean direction : stopRouteSchedule.getDirections())

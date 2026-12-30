@@ -55,6 +55,12 @@ public @interface Cacheable {
    * @return a factory class for creating cache keys from method arguments
    */
   Class<? extends CacheableMethodKeyFactory> keyFactory() default CacheableMethodKeyFactory.class;
-  
+
+  /**
+   * @return the cache name for this method, or an empty string to use the
+   *         default package.class.methodName form
+   */
+  String name() default "";
+
   boolean isValueSerializable() default true;
 }

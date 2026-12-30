@@ -16,6 +16,7 @@
 package org.onebusaway.container.cache;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNotNull;
 
 import java.lang.reflect.Method;
 
@@ -64,5 +65,25 @@ public class CacheableMethodManagerTest {
 
     assertEquals("test", value);
     assertEquals(2, impl.getEvalauteBeanWithParameterAnnotationCount());
+  }
+
+  @Test
+  public void testCacheNameOverride() throws Throwable {
+    CacheableMethodKeyFactoryManager factoryManager = new CacheableMethodKeyFactoryManager();
+    CacheManager cacheManager = new CacheManager(getClass().getResource(
+        "ehcache-test.xml"));
+
+    CacheableMethodManager manager = new CacheableMethodManager();
+    manager.setCacheableMethodKeyFactoryManager(factoryManager);
+    manager.setCacheManager(cacheManager);
+
+    MockServiceImpl impl = new MockServiceImpl();
+    Method method = MockServiceImpl.class.getMethod("evalauteNamedCache",
+        String.class);
+    ProceedingJoinPoint pjp = ProceedingJoinPointFactory.create(impl, impl,
+        MockService.class, method, "value");
+
+    assertEquals("named", manager.evaluate(pjp));
+    assertNotNull(cacheManager.getCache("customNamedCache"));
   }
 }
