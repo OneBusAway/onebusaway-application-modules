@@ -109,6 +109,13 @@ public class CacheableMethodManager {
     return b.toString();
   }
 
+  protected String getCacheName(ProceedingJoinPoint pjp, Method method) {
+    Cacheable cacheable = method.getAnnotation(Cacheable.class);
+    if (cacheable != null && cacheable.name().length() > 0)
+      return cacheable.name();
+    return getCacheName(pjp);
+  }
+
   protected Cache createCache(ProceedingJoinPoint pjp, String name) {
     return null;
   }
@@ -119,44 +126,44 @@ public class CacheableMethodManager {
 
   private CacheEntry getCache(ProceedingJoinPoint pjp) {
 
-    String name = getCacheName(pjp);
-
-    CacheEntry entry = _entries.get(name);
+    String entryName = getCacheName(pjp);
+    CacheEntry entry = _entries.get(entryName);
 
     if (entry == null) {
       Method method = _cacheableMethodKeyFactoryManager.getMatchingMethodForJoinPoint(pjp);
+      String cacheName = getCacheName(pjp, method);
       CacheableMethodKeyFactory keyFactory = getKeyFactory(pjp, method);
       boolean valueSerializable = isValueSerializable(pjp, method);
-      Cache cache = _cacheManager.getCache(name);
+      Cache cache = _cacheManager.getCache(cacheName);
       if (cache == null) {
-        cache = createCache(pjp, name);
+        cache = createCache(pjp, cacheName);
         if (cache == null) {
-          if(!_cacheManager.cacheExists(name))
+          if(!_cacheManager.cacheExists(cacheName))
             try {
-              _cacheManager.addCache(name);
+              _cacheManager.addCache(cacheName);
             } catch (ObjectExistsException oee) {
-              _log.error("Cache already exists: " + name);
+              _log.error("Cache already exists: " + cacheName);
             }
-          cache = _cacheManager.getCache(name);
+          cache = _cacheManager.getCache(cacheName);
         } else {
           try {
             _cacheManager.addCache(cache);
           } catch (ObjectExistsException oee) {
-            _log.error("Cache already exists: " + name);
+            _log.error("Cache already exists: " + cacheName);
           }
         }
       }
       synchronized (_entries) {
-    	  entry = new CacheEntry(keyFactory, valueSerializable, cache);
-    	  if (_entries.containsKey(name)) {
-    		  // another thread beat us here, discard
-    		  _log.warn("concurrent attempt to create cache = " + name);
-    	  } else {
-    		  _entries.put(name, entry);
-    	  }
+        entry = new CacheEntry(keyFactory, valueSerializable, cache);
+        if (_entries.containsKey(entryName)) {
+          // another thread beat us here, discard
+          _log.warn("concurrent attempt to create cache = " + cacheName);
+        } else {
+          _entries.put(entryName, entry);
+        }
       }
     }
-    return _entries.get(name);
+    return _entries.get(entryName);
   }
 
   private boolean isValueSerializable(ProceedingJoinPoint pjp, Method method) {

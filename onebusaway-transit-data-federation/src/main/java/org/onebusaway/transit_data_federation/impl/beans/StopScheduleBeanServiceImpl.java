@@ -43,6 +43,7 @@ import org.onebusaway.transit_data.model.StopRouteScheduleBean;
 import org.onebusaway.transit_data.model.StopTimeGroupBean;
 import org.onebusaway.transit_data.model.StopTimeInstanceBean;
 import org.onebusaway.transit_data.model.schedule.FrequencyInstanceBean;
+import org.onebusaway.transit_data.model.trips.TripBean;
 import org.onebusaway.transit_data_federation.model.narrative.TripNarrative;
 import org.onebusaway.util.AgencyAndIdLibrary;
 import org.onebusaway.transit_data_federation.services.AgencyService;
@@ -178,7 +179,7 @@ class StopScheduleBeanServiceImpl implements StopScheduleBeanService {
     return new StopCalendarDaysBean(timeZone.getID(), beans);
   }
 
-  @Cacheable
+  @Cacheable(name = "org.onebusaway.transit_data_federation.impl.beans.StopScheduleBeanServiceImpl.getScheduledArrivalsForStopAndDate.v2")
   public List<StopRouteScheduleBean> getScheduledArrivalsForStopAndDate(
       AgencyAndId stopId, ServiceDate date) {
 
@@ -209,6 +210,8 @@ class StopScheduleBeanServiceImpl implements StopScheduleBeanService {
       RouteBean route = _routeBeanService.getRouteForId(routeId);
       routeScheduleBean.setRoute(route);
 
+      Set<AgencyAndId> addedTripIds = new HashSet<AgencyAndId>();
+
       Map<String, StopTimeByDirectionEntry> stopTimesByDirection = new FactoryMap<String, StopTimeByDirectionEntry>(
           new StopTimeByDirectionEntry());
 
@@ -232,6 +235,7 @@ class StopScheduleBeanServiceImpl implements StopScheduleBeanService {
         stiBean.setArrivalTime(sti.getArrivalTime());
         stiBean.setDepartureTime(sti.getDepartureTime());
         stiBean.setServiceId(AgencyAndIdLibrary.convertToString(serviceId));
+        addTrip(routeScheduleBean, addedTripIds, trip, route, narrative);
 
         stiBean.setArrivalEnabled(bst.getBlockSequence() > 0);
         stiBean.setDepartureEnabled(bst.getBlockSequence() + 1 < blockConfig.getStopTimes().size());
@@ -275,6 +279,7 @@ class StopScheduleBeanServiceImpl implements StopScheduleBeanService {
             * 1000);
         bean.setHeadwaySecs(sti.getFrequency().getHeadwaySecs());
         bean.setServiceId(AgencyAndIdLibrary.convertToString(serviceId));
+        addTrip(routeScheduleBean, addedTripIds, trip, route, narrative);
         bean.setArrivalEnabled(blockStopTime.getBlockSequence() > 0);
         bean.setDepartureEnabled(blockStopTime.getBlockSequence() + 1 < blockConfig.getStopTimes().size());
 
@@ -318,6 +323,31 @@ class StopScheduleBeanServiceImpl implements StopScheduleBeanService {
     Collections.sort(beans, _stopRouteScheduleComparator);
 
     return beans;
+  }
+
+  private void addTrip(StopRouteScheduleBean routeScheduleBean,
+      Set<AgencyAndId> addedTripIds, TripEntry trip, RouteBean route,
+      TripNarrative narrative) {
+
+    if (!addedTripIds.add(trip.getId()))
+      return;
+
+    TripBean bean = new TripBean();
+    bean.setId(AgencyAndIdLibrary.convertToString(trip.getId()));
+    bean.setRoute(route);
+    bean.setDirectionId(trip.getDirectionId());
+    bean.setServiceId(AgencyAndIdLibrary.convertToString(trip.getServiceId().getId()));
+    bean.setBlockId(AgencyAndIdLibrary.convertToString(
+        trip.getBlock() != null ? trip.getBlock().getId() : null));
+    bean.setShapeId(AgencyAndIdLibrary.convertToString(trip.getShapeId()));
+    bean.setTotalTripDistance(trip.getTotalTripDistance());
+    if (narrative != null) {
+      bean.setTripHeadsign(narrative.getTripHeadsign());
+      bean.setRouteShortName(narrative.getRouteShortName());
+      bean.setTripShortName(narrative.getTripShortName());
+      bean.setPeakOffpeak(narrative.getPeakOffpeak());
+    }
+    routeScheduleBean.getTrips().add(bean);
   }
 
   /****

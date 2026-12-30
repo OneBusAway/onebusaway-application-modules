@@ -61,4 +61,10 @@ public class MockServiceImpl implements MockService {
     return "test";
   }
 
+  @Override
+  @Cacheable(name = "customNamedCache")
+  public String evalauteNamedCache(String value) {
+    return "named";
+  }
+
 }
