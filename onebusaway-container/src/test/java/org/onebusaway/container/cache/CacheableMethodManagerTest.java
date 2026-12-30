@@ -23,15 +23,28 @@ import java.lang.reflect.Method;
 import net.sf.ehcache.CacheManager;
 
 import org.aspectj.lang.ProceedingJoinPoint;
+import org.junit.After;
+import org.junit.Before;
 import org.junit.Test;
 
 public class CacheableMethodManagerTest {
+
+  private CacheManager cacheManager;
+
+  @Before
+  public void setUp() {
+    cacheManager = new CacheManager(getClass().getResource("ehcache-test.xml"));
+  }
+
+  @After
+  public void tearDown() {
+    cacheManager.shutdown();
+  }
+
   @Test
   public void test() throws Throwable {
 
     CacheableMethodKeyFactoryManager factoryManager = new CacheableMethodKeyFactoryManager();
-    CacheManager cacheManager = new CacheManager(getClass().getResource(
-        "ehcache-test.xml"));
 
     CacheableMethodManager manager = new CacheableMethodManager();
     manager.setCacheableMethodKeyFactoryManager(factoryManager);
@@ -70,8 +83,6 @@ public class CacheableMethodManagerTest {
   @Test
   public void testCacheNameOverride() throws Throwable {
     CacheableMethodKeyFactoryManager factoryManager = new CacheableMethodKeyFactoryManager();
-    CacheManager cacheManager = new CacheManager(getClass().getResource(
-        "ehcache-test.xml"));
 
     CacheableMethodManager manager = new CacheableMethodManager();
     manager.setCacheableMethodKeyFactoryManager(factoryManager);
