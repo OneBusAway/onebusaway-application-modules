@@ -230,9 +230,9 @@ class GtfsRealtimeServiceImpl implements GtfsRealtimeService {
       for (ServiceAlertTimeRange range : serviceAlert.getActiveWindows()) {
         com.google.transit.realtime.GtfsRealtime.TimeRange.Builder timeRange = com.google.transit.realtime.GtfsRealtime.TimeRange.newBuilder();
         if (range.getFromValue() != null)
-          timeRange.setStart(range.getFromValue());
+          timeRange.setStart(range.getFromValue() / 1000);
         if (range.getToValue() != null)
-          timeRange.setEnd(range.getToValue());
+          timeRange.setEnd(range.getToValue() / 1000);
         alert.addActivePeriod(timeRange);
       }
 
