@@ -218,7 +218,6 @@ class StopScheduleBeanServiceImpl implements StopScheduleBeanService {
 
         BlockStopTimeEntry bst = sti.getStopTime();
         BlockTripEntry blockTrip = sti.getTrip();
-        BlockConfigurationEntry blockConfig = blockTrip.getBlockConfiguration();
         TripEntry trip = blockTrip.getTrip();
 
         AgencyAndId tripId = trip.getId();
@@ -233,8 +232,8 @@ class StopScheduleBeanServiceImpl implements StopScheduleBeanService {
         stiBean.setDepartureTime(sti.getDepartureTime());
         stiBean.setServiceId(AgencyAndIdLibrary.convertToString(serviceId));
 
-        stiBean.setArrivalEnabled(bst.getBlockSequence() > 0);
-        stiBean.setDepartureEnabled(bst.getBlockSequence() + 1 < blockConfig.getStopTimes().size());
+        stiBean.setArrivalEnabled(isArrivalEnabled(bst));
+        stiBean.setDepartureEnabled(isDepartureEnabled(bst));
 
         String directionId = trip.getDirectionId();
         if (directionId == null)
@@ -259,7 +258,6 @@ class StopScheduleBeanServiceImpl implements StopScheduleBeanService {
         BlockStopTimeEntry blockStopTime = sti.getStopTime();
         BlockTripEntry blockTrip = blockStopTime.getTrip();
         TripEntry trip = blockTrip.getTrip();
-        BlockConfigurationEntry blockConfig = blockTrip.getBlockConfiguration();
 
         AgencyAndId tripId = trip.getId();
         AgencyAndId serviceId = trip.getServiceId().getId();
@@ -275,8 +273,8 @@ class StopScheduleBeanServiceImpl implements StopScheduleBeanService {
             * 1000);
         bean.setHeadwaySecs(sti.getFrequency().getHeadwaySecs());
         bean.setServiceId(AgencyAndIdLibrary.convertToString(serviceId));
-        bean.setArrivalEnabled(blockStopTime.getBlockSequence() > 0);
-        bean.setDepartureEnabled(blockStopTime.getBlockSequence() + 1 < blockConfig.getStopTimes().size());
+        bean.setArrivalEnabled(isArrivalEnabled(blockStopTime));
+        bean.setDepartureEnabled(isDepartureEnabled(blockStopTime));
 
         String directionId = trip.getDirectionId();
         if (directionId == null)
@@ -323,6 +321,18 @@ class StopScheduleBeanServiceImpl implements StopScheduleBeanService {
   /****
    * Private Methods
    ****/
+
+  // Only GTFS type 1 prohibits service. Types 2 and 3 allow it by arrangement.
+  private static boolean isArrivalEnabled(BlockStopTimeEntry stopTime) {
+    return stopTime.getBlockSequence() > 0
+        && stopTime.getStopTime().getDropOffType() != 1;
+  }
+
+  private static boolean isDepartureEnabled(BlockStopTimeEntry stopTime) {
+    BlockConfigurationEntry block = stopTime.getTrip().getBlockConfiguration();
+    return stopTime.getBlockSequence() + 1 < block.getStopTimes().size()
+        && stopTime.getStopTime().getPickupType() != 1;
+  }
 
   private SortedMap<ServiceDate, Set<ServiceIdActivation>> getServiceIdsByDate(
       Set<ServiceIdActivation> allServiceIds) {
