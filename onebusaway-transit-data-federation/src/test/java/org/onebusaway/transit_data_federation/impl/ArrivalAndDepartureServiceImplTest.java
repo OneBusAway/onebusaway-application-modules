@@ -1715,6 +1715,32 @@ public class ArrivalAndDepartureServiceImplTest {
 
   }
 
+  /**
+   * Regression test for issue #474: when both predicted arrival and departure
+   * times are the -1 no-prediction sentinel, slack time must not be added to -1.
+   */
+  @Test
+  public void testNoPredictionSentinelDoesNotAddSlackTime() {
+    TimepointPredictionRecord tprA = new TimepointPredictionRecord();
+    tprA.setTimepointId(mStopA.getId());
+    tprA.setTripId(mTrip1.getId());
+    // Default arrival and departure times are -1 (no prediction sentinel)
+    assertEquals(-1, tprA.getTimepointPredictedArrivalTime());
+    assertEquals(-1, tprA.getTimepointPredictedDepartureTime());
+
+    List<ArrivalAndDepartureInstance> arrivalsAndDepartures =
+        getArrivalsAndDeparturesForStopInTimeRangeByTimepointPredictionRecord(
+            Arrays.asList(tprA));
+
+    long predictedArrivalTimeStopA = getPredictedArrivalTimeByStopId(
+        arrivalsAndDepartures, mStopA.getId());
+    long predictedDepartureTimeStopA = getPredictedDepartureTimeByStopId(
+        arrivalsAndDepartures, mStopA.getId());
+
+    assertEquals(-1, predictedArrivalTimeStopA);
+    assertEquals(-1, predictedDepartureTimeStopA);
+  }
+
   private List<TimepointPredictionRecord> getTimepointPredictionsWithSkippedStop() {
 
     TimepointPredictionRecord tprA = new TimepointPredictionRecord();
