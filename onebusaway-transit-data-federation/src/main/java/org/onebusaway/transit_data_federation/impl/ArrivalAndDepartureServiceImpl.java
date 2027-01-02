@@ -727,8 +727,12 @@ class ArrivalAndDepartureServiceImpl implements ArrivalAndDepartureService {
 
         long departureTime = tpr.getTimepointPredictedDepartureTime();
         if (departureTime <= 0) {
-          int slack = instance.getBlockStopTime().getStopTime().getSlackTime();
-          departureTime = arrivalTime + slack * 1000;
+          if (arrivalTime > 0) {
+            int slack = instance.getBlockStopTime().getStopTime().getSlackTime();
+            departureTime = arrivalTime + slack * 1000;
+          } else {
+            departureTime = arrivalTime;
+          }
         }
         setPredictedDepartureTimeForInstance(instance, departureTime);
 
