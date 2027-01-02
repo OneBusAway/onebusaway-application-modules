@@ -53,7 +53,7 @@ RUN apt-get update && apt-get install -y \
 
 # Install Maven
 RUN mkdir -p /usr/share/maven /usr/share/maven/ref && \
-    curl -fsSL -o /tmp/apache-maven.tar.gz https://downloads.apache.org/maven/maven-3/${MAVEN_VERSION}/binaries/apache-maven-${MAVEN_VERSION}-bin.tar.gz && \
+    curl -fsSL -o /tmp/apache-maven.tar.gz https://archive.apache.org/dist/maven/maven-3/${MAVEN_VERSION}/binaries/apache-maven-${MAVEN_VERSION}-bin.tar.gz && \
     tar -xzf /tmp/apache-maven.tar.gz -C /usr/share/maven --strip-components=1 && \
     rm -f /tmp/apache-maven.tar.gz && \
     ln -s /usr/share/maven/bin/mvn /usr/bin/mvn
@@ -85,7 +85,7 @@ COPY ./docker_app_server/config/host-manager_context.xml $CATALINA_HOME/webapps/
 
 # MySQL Connector
 WORKDIR $CATALINA_HOME/lib
-RUN wget "https://cdn.mysql.com/Downloads/Connector-J/mysql-connector-j-9.4.0.tar.gz" \
+RUN wget "https://downloads.mysql.com/archives/get/p/3/file/mysql-connector-j-9.4.0.tar.gz" \
     && tar -zxvf mysql-connector-j-9.4.0.tar.gz \
     && mv mysql-connector-j-9.4.0/mysql-connector-j-9.4.0.jar . \
     && rm mysql-connector-j-9.4.0.tar.gz \
